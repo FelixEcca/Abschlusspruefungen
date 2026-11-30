@@ -32,7 +32,7 @@ const contexts = [
     'Modul',
   ],
 ]
-const symbols = { m1: 'm_1', m2: 'm_2', w1: "v_1'", w2: "v_2'" }
+const symbols = { m1: 'm_1', m2: 'm_2', w1: 'u_1', w2: 'u_2' }
 const M = '\\mathrm{kg}',
   V = '\\frac{\\mathrm m}{\\mathrm s}',
   P = '\\mathrm{kg}\\,\\frac{\\mathrm m}{\\mathrm s}'
@@ -98,6 +98,8 @@ export const exercise8032: Exercise<DATA> = {
           Vorher ist das gesamte System in Ruhe. Äußere Kraftstöße werden
           vernachlässigt. Alle Geschwindigkeiten beziehen sich auf denselben
           ruhenden Beobachter. Die Bewegungsrichtung von Körper 2 ist positiv.
+          Die Geschwindigkeiten nach dem Vorgang heißen{' '}
+          <InlineMath math="u_1" /> und <InlineMath math="u_2" />.
         </p>
         <p>
           Körper 1: {contexts[d.context][1]}. Körper 2: {contexts[d.context][2]}
@@ -127,12 +129,12 @@ export const exercise8032: Exercise<DATA> = {
       isMass = t.startsWith('m')
     const formula =
       t === 'w1'
-        ? "v_1'=-\\frac{m_2v_2'}{m_1}"
+        ? 'u_1=-\\frac{m_2u_2}{m_1}'
         : t === 'w2'
-          ? "v_2'=-\\frac{m_1v_1'}{m_2}"
+          ? 'u_2=-\\frac{m_1u_1}{m_2}'
           : t === 'm1'
-            ? "m_1=-\\frac{m_2v_2'}{v_1'}"
-            : "m_2=-\\frac{m_1v_1'}{v_2'}"
+            ? 'm_1=-\\frac{m_2u_2}{u_1}'
+            : 'm_2=-\\frac{m_1u_1}{u_2}'
     const numerator = t === 'w1' || t === 'm1' ? -d.m2 * d.w2 : -d.m1 * s.w1
     const denominator =
       t === 'w1' ? d.m1 : t === 'w2' ? d.m2 : t === 'm1' ? s.w1 : d.w2
@@ -144,7 +146,7 @@ export const exercise8032: Exercise<DATA> = {
         </p>
         <p>Die Impulserhaltung liefert:</p>
         <p>
-          <InlineMath math={"0=m_1v_1'+m_2v_2'"} />
+          <InlineMath math={'0=m_1u_1+m_2u_2'} />
         </p>
         <p>
           Nach <InlineMath math={symbols[t]} /> umstellen:

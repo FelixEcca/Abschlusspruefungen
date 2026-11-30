@@ -15,10 +15,10 @@ interface DATA {
 const names = ['elastischer Stoß', 'vollständig unelastischer Stoß', 'Rückstoß']
 const descriptions = [
   [
-    'Zwei Messwagen stoßen mit idealen Federpuffern zusammen. Danach fahren sie getrennt weiter; die gesamte Bewegungsenergie ist gleich groß wie zuvor.',
-    'Zwei Pucks stoßen auf einem Luftkissentisch zusammen. Im idealisierten Modell geht keine Bewegungsenergie in Wärme oder Verformung über.',
-    'Zwei Stahlkugeln prallen in einer geraden Führungsrinne aufeinander. Sie trennen sich wieder, und ihre gesamte Bewegungsenergie bleibt erhalten.',
-    'Zwei Modellwagen prallen an idealen elastischen Puffern ab. Der Gesamtimpuls und die gesamte Bewegungsenergie ändern sich dabei nicht.',
+    'Zwei Messwagen stoßen mit Federpuffern zusammen. Sie prallen voneinander ab und fahren danach getrennt weiter.',
+    'Zwei Pucks stoßen auf einem Luftkissentisch zusammen. Sie prallen voneinander ab und bewegen sich danach getrennt weiter.',
+    'Zwei Stahlkugeln stoßen in einer geraden Führungsrinne zusammen. Sie prallen voneinander ab und bleiben nicht verbunden.',
+    'Zwei Modellwagen treffen mit ihren Puffern aufeinander. Sie prallen voneinander ab und rollen danach getrennt weiter.',
   ],
   [
     'Zwei Güterwagen rollen aufeinander zu. Beim Kontakt rasten ihre Kupplungen ein; danach rollen sie als Einheit weiter.',
@@ -276,14 +276,14 @@ function Motion({
 }
 function explanation(kind: number) {
   return kind === 0
-    ? 'Die Körper prallen ab und bewegen sich danach getrennt. Im idealen Modell der Animation bleibt auch die gesamte Bewegungsenergie erhalten.'
+    ? 'Die Körper prallen voneinander ab und bewegen sich danach getrennt weiter. Das kennzeichnet im verwendeten idealisierten Modell den elastischen Stoß.'
     : kind === 1
-      ? 'Die Körper bewegen sich nach dem Kontakt zusammen mit gleicher Geschwindigkeit. Ein Teil der Bewegungsenergie wird in andere Energieformen umgewandelt.'
+      ? 'Die Körper bleiben nach dem Kontakt verbunden und bewegen sich gemeinsam mit gleicher Geschwindigkeit. Daran erkennt man den vollständig unelastischen Stoß.'
       : 'Die Körper bewegen sich zunächst nicht aufeinander zu, sondern werden aus der Ruhe durch eine innere Wechselwirkung auseinandergetrieben.'
 }
 
 export const exercise8028: Exercise<DATA> = {
-  title: 'Stoßarten und Rückstoß erkennen',
+  title: 'Stoßart erkennen',
   useCalculator: false,
   duration: 6,
   originalData: { animation: 0, text: 1, context: 0, mirror: false },
@@ -305,8 +305,7 @@ export const exercise8028: Exercise<DATA> = {
     <p>
       Betrachte ideale geradlinige Vorgänge. Äußere Kraftstöße in
       Bewegungsrichtung werden vernachlässigt. Wähle jeweils: elastischer Stoß,
-      vollständig unelastischer Stoß oder Rückstoß. In der Animation bedeutet
-      getrenntes Abprallen einen ideal elastischen Stoß.
+      vollständig unelastischer Stoß oder Rückstoß.
     </p>
   ),
   tasks: [
@@ -331,13 +330,6 @@ export const exercise8028: Exercise<DATA> = {
             <strong>Es handelt sich um: {names[data.animation]}.</strong>
           </p>
           <p>{explanation(data.animation)}</p>
-          {data.animation === 0 && (
-            <p>
-              Getrenntes Abprallen allein wäre in der Realität noch kein Beweis
-              für einen elastischen Stoß. Hier gilt die im Modell genannte
-              Idealisierung.
-            </p>
-          )}
         </>
       ),
     },
@@ -353,11 +345,7 @@ export const exercise8028: Exercise<DATA> = {
           <p>
             <strong>Es handelt sich um: {names[data.text]}.</strong>
           </p>
-          <p>
-            {data.text === 0
-              ? 'Die gesamte Bewegungsenergie bleibt laut Beschreibung erhalten. Zusammen mit der Impulserhaltung kennzeichnet dies den ideal elastischen Stoß.'
-              : explanation(data.text)}
-          </p>
+          <p>{explanation(data.text)}</p>
         </>
       ),
     },

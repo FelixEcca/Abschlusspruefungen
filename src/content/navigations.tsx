@@ -642,7 +642,7 @@ export const navigationData: { [key: number]: Navigation } = {
         twColor: 'bg-fuchsia-500',
         skillGroups: [
           {
-            name: 'Stoßarten und Rückstoß erkennen',
+            name: 'Stoßart erkennen',
             skillExercises: [{ id: 8028 }],
           },
           {
@@ -1888,7 +1888,7 @@ export const navigationData: { [key: number]: Navigation } = {
         twColor: 'bg-fuchsia-500',
         skillGroups: [
           {
-            name: 'Stoßarten und Rückstoß erkennen',
+            name: 'Stoßart erkennen',
             skillExercises: [{ id: 8028 }],
           },
           {

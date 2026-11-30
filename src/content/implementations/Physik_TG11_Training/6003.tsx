@@ -60,8 +60,8 @@ const questions = [
       <>
         Nein. Beide Wagen haben einen von null verschiedenen Impuls. Ihre
         Impulse sind gleich groß und entgegengesetzt, daher{' '}
-        <InlineMath math="p_1+p_2=0" />. Die Wagen besitzen dennoch
-        Bewegungsenergie.
+        <InlineMath math="p_1+p_2=0" />. Ein Gesamtimpuls von null bedeutet also
+        nicht, dass beide Wagen ruhen.
       </>
     ),
   },
@@ -82,26 +82,23 @@ const questions = [
   {
     q: (
       <>
-        Was bleibt bei einem ideal elastischen Stoß erhalten: Gesamtimpuls,
-        gesamte Bewegungsenergie oder beides?
+        Zwei Körper stoßen zusammen und prallen voneinander ab. Welche Stoßart
+        liegt im hier verwendeten idealisierten Modell vor?
       </>
     ),
     a: (
       <>
-        Beides bleibt erhalten, wenn äußere Kraftstöße vernachlässigbar sind.
-        Die Impulse und Bewegungsenergien der einzelnen Körper können sich
-        ändern.
+        Es ist ein elastischer Stoß. Das Abprallen und die anschließende
+        getrennte Bewegung sind im verwendeten Modell die Erkennungsmerkmale.
       </>
     ),
   },
   {
-    q: <>Bleiben Körper bei jedem unelastischen Stoß zusammen?</>,
+    q: <>Woran erkennst du einen vollständig unelastischen Stoß?</>,
     a: (
       <>
-        Nein. Bei einem unelastischen Stoß wird ein Teil der Bewegungsenergie in
-        andere Energieformen umgewandelt. Nur beim vollständig unelastischen
-        Stoß bleiben die Körper zusammen und haben danach dieselbe
-        Geschwindigkeit.
+        Die Körper bleiben nach dem Zusammenstoß verbunden und bewegen sich
+        gemeinsam mit derselben Geschwindigkeit <InlineMath math="u" />.
       </>
     ),
   },
@@ -115,8 +112,8 @@ const questions = [
     a: (
       <>
         Nein, bei vernachlässigbaren äußeren Kraftstößen bleibt der Gesamtimpuls
-        erhalten. Ein Teil der Bewegungsenergie wird etwa in Verformung, Wärme
-        und Schall umgewandelt.
+        erhalten. Nach dem Stoß bewegen sich die verbundenen Körper mit einer
+        gemeinsamen Geschwindigkeit <InlineMath math="u" />.
       </>
     ),
   },
@@ -129,8 +126,8 @@ const questions = [
     ),
     a: (
       <>
-        Nach links. Aus <InlineMath math={"0=p_1'+p_2'"} /> folgt, dass beide
-        Endimpulse gleich groß und entgegengesetzt gerichtet sind.
+        Nach links. Aus <InlineMath math={'0=m_1u_1+m_2u_2'} /> folgt, dass
+        beide Endimpulse gleich groß und entgegengesetzt gerichtet sind.
       </>
     ),
   },
@@ -145,7 +142,7 @@ const questions = [
       <>
         Nein. Ihre Impulsbeträge sind gleich groß, nicht ihre
         Geschwindigkeitsbeträge. Der leichtere Wagen bewegt sich schneller:{' '}
-        <InlineMath math={"m_1|v_1'|=m_2|v_2'|"} />.
+        <InlineMath math={'m_1|u_1|=m_2|u_2|'} />.
       </>
     ),
   },

@@ -167,10 +167,6 @@ export const exercise8031: Exercise<DATA> = {
               : `Das Vorzeichen zeigt eine Bewegung nach ${s[t] > 0 ? 'rechts' : 'links'} an.`}
           </p>
         )}
-        <p>
-          Die Impulserhaltung gilt auch hier. Die gesamte Bewegungsenergie
-          bleibt dagegen nicht erhalten.
-        </p>
       </>
     )
   },
