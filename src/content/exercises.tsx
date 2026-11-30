@@ -605,6 +605,17 @@ import { exercise20008 } from './implementations/Mathe_TG12_gAN/20008'
 import { exercise20009 } from './implementations/Mathe_TG12_gAN/20009'
 import { exercise20010 } from './implementations/Mathe_TG12_gAN/20010'
 import { exercise20011 } from './implementations/Mathe_TG12_gAN/20011'
+import { exercise20012 } from './implementations/Mathe_TG12_gAN/20012'
+import { exercise20013 } from './implementations/Mathe_TG12_gAN/20013'
+import { exercise20014 } from './implementations/Mathe_TG12_gAN/20014'
+import { exercise20015 } from './implementations/Mathe_TG12_gAN/20015'
+import { exercise20016 } from './implementations/Mathe_TG12_gAN/20016'
+import { exercise20017 } from './implementations/Mathe_TG12_gAN/20017'
+import { exercise20018 } from './implementations/Mathe_TG12_gAN/20018'
+import { exercise20019 } from './implementations/Mathe_TG12_gAN/20019'
+import { exercise20020 } from './implementations/Mathe_TG12_gAN/20020'
+import { exercise20021 } from './implementations/Mathe_TG12_gAN/20021'
+import { exercise20022 } from './implementations/Mathe_TG12_gAN/20022'
 
 import { exercise26000 } from './implementations/Mec-E_TG13/26000'
 import { exercise26500 } from './implementations/Mec-E_TG13_Prüfungen/26500'
@@ -1424,6 +1435,17 @@ export const exercisesData: { [key: number]: Exercise<any> } = {
   20009: exercise20009,
   20010: exercise20010,
   20011: exercise20011,
+  20012: exercise20012,
+  20013: exercise20013,
+  20014: exercise20014,
+  20015: exercise20015,
+  20016: exercise20016,
+  20017: exercise20017,
+  20018: exercise20018,
+  20019: exercise20019,
+  20020: exercise20020,
+  20021: exercise20021,
+  20022: exercise20022,
 
   26000: exercise26000,
   26500: exercise26500,
