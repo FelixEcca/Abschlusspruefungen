@@ -224,10 +224,15 @@ import { exercise8024 } from './implementations/Technik_1BK1T_Training/8024'
 import { exercise8025 } from './implementations/Technik_1BK1T_Training/8025'
 import { exercise8026 } from './implementations/Technik_1BK1T_Training/8026'
 import { exercise8027 } from './implementations/Technik_1BK1T_Training/8027'
+import { exercise8028 } from './implementations/Technik_1BK1T_Training/8028'
+import { exercise8029 } from './implementations/Technik_1BK1T_Training/8029'
+import { exercise8030 } from './implementations/Technik_1BK1T_Training/8030'
+import { exercise8031 } from './implementations/Technik_1BK1T_Training/8031'
+import { exercise8032 } from './implementations/Technik_1BK1T_Training/8032'
 import { exercise6000 } from './implementations/Physik_TG11_Training/6000'
 import { exercise6001 } from './implementations/Physik_TG11_Training/6001'
-import { exercise6002 } from './implementations/Physik_TG11_Training/6002'
 import { exercise6003 } from './implementations/Physik_TG11_Training/6003'
+import { exercise6070 } from './implementations/Physik_TG11_Training/6070'
 import { exercise6004 } from './implementations/Physik_TG11_Training/6004'
 import { exercise6005 } from './implementations/Physik_TG11_Training/6005'
 import { exercise6006 } from './implementations/Physik_TG11_Training/6006'
@@ -489,9 +494,6 @@ import { exercise6030 } from './implementations/Physik_TG11_Training/6030'
 import { exercise6031 } from './implementations/Physik_TG11_Training/6031'
 import { exercise6032 } from './implementations/Physik_TG11_Training/6032'
 import { exercise6033 } from './implementations/Physik_TG11_Training/6033'
-import { exercise6034 } from './implementations/Physik_TG11_Training/6034'
-import { exercise6035 } from './implementations/Physik_TG11_Training/6035'
-import { exercise6036 } from './implementations/Physik_TG11_Training/6036'
 import { exercise6037 } from './implementations/Physik_TG11_Training/6037'
 import { exercise6038 } from './implementations/Physik_TG11_Training/6038'
 import { exercise6039 } from './implementations/Physik_TG11_Training/6039'
@@ -1071,10 +1073,15 @@ export const exercisesData: { [key: number]: Exercise<any> } = {
   8025: exercise8025,
   8026: exercise8026,
   8027: exercise8027,
+  8028: exercise8028,
+  8029: exercise8029,
+  8030: exercise8030,
+  8031: exercise8031,
+  8032: exercise8032,
   6000: exercise6000,
   6001: exercise6001,
-  6002: exercise6002,
   6003: exercise6003,
+  6070: exercise6070,
   6004: exercise6004,
   6005: exercise6005,
   6006: exercise6006,
@@ -1320,9 +1327,6 @@ export const exercisesData: { [key: number]: Exercise<any> } = {
   6031: exercise6031,
   6032: exercise6032,
   6033: exercise6033,
-  6034: exercise6034,
-  6035: exercise6035,
-  6036: exercise6036,
   6037: exercise6037,
   6038: exercise6038,
   6039: exercise6039,

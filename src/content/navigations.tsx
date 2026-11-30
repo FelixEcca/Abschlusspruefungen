@@ -642,6 +642,10 @@ export const navigationData: { [key: number]: Navigation } = {
         twColor: 'bg-fuchsia-500',
         skillGroups: [
           {
+            name: 'Stoßarten und Rückstoß erkennen',
+            skillExercises: [{ id: 8028 }],
+          },
+          {
             name: 'Impuls',
             skillExercises: [
               {
@@ -650,36 +654,16 @@ export const navigationData: { [key: number]: Navigation } = {
             ],
           },
           {
-            name: 'Kraftstoß 1',
-            skillExercises: [
-              {
-                id: 6034,
-              },
-            ],
+            name: 'Elastischer Stoß mit Impulserhaltung',
+            skillExercises: [{ id: 6070 }],
           },
           {
-            name: 'Kraftstoß 2',
-            skillExercises: [
-              {
-                id: 6035,
-              },
-            ],
+            name: 'Vollständig unelastischen Stoß berechnen',
+            skillExercises: [{ id: 8031 }],
           },
           {
-            name: 'Kraftstoß 3',
-            skillExercises: [
-              {
-                id: 6036,
-              },
-            ],
-          },
-          {
-            name: 'Impulserhaltung bei Stößen',
-            skillExercises: [
-              {
-                id: 6002,
-              },
-            ],
+            name: 'Rückstoß berechnen',
+            skillExercises: [{ id: 8032 }],
           },
           {
             name: 'Verständnisfragen zum Impuls',
@@ -1895,6 +1879,41 @@ export const navigationData: { [key: number]: Navigation } = {
           {
             name: 'Flugbahnen vergleichen und begründen',
             skillExercises: [{ id: 8027 }],
+          },
+        ],
+      },
+      {
+        title: 'Impuls',
+        headerColor: 'medium',
+        twColor: 'bg-fuchsia-500',
+        skillGroups: [
+          {
+            name: 'Stoßarten und Rückstoß erkennen',
+            skillExercises: [{ id: 8028 }],
+          },
+          {
+            name: 'Impuls',
+            skillExercises: [{ id: 6001 }],
+          },
+          {
+            name: 'Elastischer Stoß bei gleichen Massen',
+            skillExercises: [{ id: 8029 }],
+          },
+          {
+            name: 'Elastischen Stoß berechnen',
+            skillExercises: [{ id: 8030 }],
+          },
+          {
+            name: 'Vollständig unelastischen Stoß berechnen',
+            skillExercises: [{ id: 8031 }],
+          },
+          {
+            name: 'Rückstoß berechnen',
+            skillExercises: [{ id: 8032 }],
+          },
+          {
+            name: 'Verständnisfragen zum Impuls',
+            skillExercises: [{ id: 6003 }],
           },
         ],
       },

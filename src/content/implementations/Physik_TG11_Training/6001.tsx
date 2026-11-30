@@ -1,171 +1,175 @@
 import { Exercise } from '@/data/types'
-import { InlineMath } from 'react-katex'
 import { pp } from '@/helper/pretty-print'
-
-type Target = 'p' | 'm' | 'v'
+import { InlineMath } from 'react-katex'
 
 interface DATA {
-  m: number // kg
-  v: number // m/s
-  p: number // kg·m/s
-  target: Target
+  m: number
+  v: number
+  p: number
+  target: 'p' | 'm' | 'v'
+  context: number
+  grams: boolean
+  speedUnit: 'ms' | 'kmh' | 'cms'
 }
-
-function round2(x: number) {
-  return Math.round(x * 100) / 100
+const contexts = [
+  'Ein Transportwagen bewegt sich geradlinig.',
+  'Ein beladenes Lastenrad fährt auf einer geraden Strecke.',
+  'Ein Ball bewegt sich nach einem Wurf waagerecht.',
+  'Ein Modellfahrzeug bewegt sich auf einer geraden Fahrbahn.',
+]
+const M = '\\mathrm{kg}'
+const V = '\\frac{\\mathrm m}{\\mathrm s}'
+const P = '\\mathrm{kg}\\,\\frac{\\mathrm m}{\\mathrm s}'
+function speed(d: DATA) {
+  return {
+    value:
+      d.v * (d.speedUnit === 'kmh' ? 3.6 : d.speedUnit === 'cms' ? 100 : 1),
+    unit:
+      d.speedUnit === 'kmh'
+        ? '\\frac{\\mathrm{km}}{\\mathrm h}'
+        : d.speedUnit === 'cms'
+          ? '\\frac{\\mathrm{cm}}{\\mathrm s}'
+          : V,
+  }
+}
+function valid(d: DATA) {
+  return (
+    [d.m, d.v, d.p].every(Number.isFinite) &&
+    d.m > 0 &&
+    d.v !== 0 &&
+    Math.abs(d.p - d.m * d.v) < 1e-8 * (1 + Math.abs(d.p)) &&
+    ['p', 'm', 'v'].includes(d.target) &&
+    [0, 1, 2, 3].includes(d.context) &&
+    ['ms', 'kmh', 'cms'].includes(d.speedUnit) &&
+    typeof d.grams === 'boolean'
+  )
 }
 
 export const exercise6001: Exercise<DATA> = {
   title: 'Impuls',
   source: 'Impuls',
   useCalculator: true,
-  duration: 42,
-  points: 42,
-
-  generator(rng) {
-    // angenehme Werte
-    const m = rng.randomIntBetween(1, 8) // kg
-    const v = rng.randomIntBetween(2, 12) // m/s
-    const p = round2(m * v)
-
-    const target: Target = rng.randomItemFromArray(['p', 'm', 'v'])
-
-    return { m, v, p, target }
-  },
-
+  duration: 4,
   originalData: {
     m: 4,
     v: 3,
     p: 12,
     target: 'p',
+    context: 0,
+    grams: false,
+    speedUnit: 'ms',
   },
-
-  constraint({ data }) {
-    return data.m > 0 && data.v !== 0 && data.p > 0
+  generator: rng => {
+    const context = rng.randomIntBetween(0, 3)
+    const m = [
+      rng.randomIntBetween(2, 20),
+      rng.randomIntBetween(100, 180),
+      rng.randomIntBetween(2, 8) / 10,
+      rng.randomIntBetween(5, 15) / 10,
+    ][context]
+    const v =
+      [
+        rng.randomIntBetween(1, 6) / 2,
+        rng.randomIntBetween(18, 36) / 3.6,
+        rng.randomIntBetween(4, 20),
+        rng.randomIntBetween(2, 15) / 10,
+      ][context] * rng.randomItemFromArray([-1, 1])
+    return {
+      m,
+      v,
+      p: m * v,
+      context,
+      target: rng.randomItemFromArray(['p', 'm', 'v']),
+      grams: context >= 2,
+      speedUnit: context === 1 ? 'kmh' : context === 3 ? 'cms' : 'ms',
+    }
   },
-
-  task({ data }) {
-    const unitM = '\\mathrm{kg}'
-    const unitV = '\\tfrac{\\mathrm m}{\\mathrm s}'
-    const unitP = '\\mathrm{kg}\\,\\tfrac{\\mathrm m}{\\mathrm s}'
-
-    const mDisp = data.target === 'm' ? ' ' : pp(data.m)
-    const vDisp = data.target === 'v' ? ' ' : pp(data.v)
-    const pDisp = data.target === 'p' ? ' ' : pp(data.p)
-
-    const askText =
-      data.target === 'p' ? (
-        <>
-          Berechne den Impuls <InlineMath math="p" /> des Körpers.
-        </>
-      ) : data.target === 'm' ? (
-        <>
-          Berechne die Masse <InlineMath math="m" /> des Körpers.
-        </>
-      ) : (
-        <>
-          Berechne die Geschwindigkeit <InlineMath math="v" /> des Körpers.
-        </>
-      )
-
+  constraint: ({ data }) => valid(data),
+  task: ({ data: d }) => (
+    <>
+      <p>{contexts[d.context]} Nach rechts ist die positive Richtung.</p>
+      <p>Gegeben sind:</p>
+      <ul className="ml-5 list-disc">
+        {d.target !== 'm' && (
+          <li>
+            <InlineMath
+              math={`m=${pp(d.m * (d.grams ? 1000 : 1))}\\,${d.grams ? '\\mathrm g' : M}`}
+            />
+          </li>
+        )}
+        {d.target !== 'v' && (
+          <li>
+            <InlineMath math={`v=${pp(speed(d).value)}\\,${speed(d).unit}`} />
+          </li>
+        )}
+        {d.target !== 'p' && (
+          <li>
+            <InlineMath math={`p=${pp(d.p)}\\,${P}`} />
+          </li>
+        )}
+      </ul>
+      <p>
+        Berechne{' '}
+        {d.target === 'p'
+          ? 'den Impuls in kg·m/s'
+          : d.target === 'm'
+            ? 'die Masse in kg'
+            : 'die Geschwindigkeit in m/s'}
+        .
+      </p>
+    </>
+  ),
+  solution: ({ data: d }) => {
+    const quantity = d.target,
+      answer = d[quantity]
+    const unit = quantity === 'p' ? P : quantity === 'm' ? M : V
     return (
       <>
-        <p>Ein Körper bewegt sich geradlinig.</p>
-        <p>{askText}</p>
-        <p>Gegeben:</p>
-        <ul className="list-disc ml-6">
-          {data.target === 'm' ? null : (
-            <li>
-              <InlineMath math={`m = ${mDisp}\\;${unitM}`} />
-            </li>
-          )}
-
-          {data.target === 'v' ? null : (
-            <li>
-              <InlineMath math={`v = ${vDisp}\\;${unitV}`} />
-            </li>
-          )}
-          {data.target === 'p' ? null : (
-            <li>
-              <InlineMath math={`p = ${pDisp}\\;${unitP}`} />
-            </li>
-          )}
-        </ul>
-      </>
-    )
-  },
-
-  solution({ data }) {
-    const unitM = '\\mathrm{kg}'
-    const unitV = '\\tfrac{\\mathrm m}{\\mathrm s}'
-    const unitP = '\\mathrm{kg}\\,\\tfrac{\\mathrm m}{\\mathrm s}'
-
-    if (data.target === 'p') {
-      const p = round2(data.m * data.v)
-      return (
-        <>
-          <p>Beginne mit der Formel für den Impuls:</p>
-          <InlineMath math={`p = m\\cdot v`} />
-          <p>Setze die bekannten Werte ein und berechne:</p>
-          <InlineMath
-            math={`p = ${pp(data.m)}\\,${unitM}\\cdot ${pp(data.v)}\\,${unitV}`}
-          />
-          <br />
-          <InlineMath math={`p = ${pp(p)}\\,${unitP}`} />
-        </>
-      )
-    }
-
-    if (data.target === 'm') {
-      const m = round2(data.p / data.v)
-      return (
-        <>
-          <p>Beginne mit der Formel für den Impuls:</p>
-          <InlineMath math={`p = m\\cdot v`} />
+        <p>
+          Grundgleichung: <InlineMath math={'p=m\\cdot v'} />.
+        </p>
+        {d.grams && quantity !== 'm' && (
           <p>
-            Setze die bekannten Werte ein und stelle die Gleichung nach m um:
+            <InlineMath
+              math={`m=${pp(d.m * 1000)}\\,\\mathrm g=${pp(d.m)}\\,${M}`}
+            />
           </p>
+        )}
+        {d.speedUnit !== 'ms' && quantity !== 'v' && (
+          <p>
+            <InlineMath
+              math={`v=${pp(speed(d).value)}\\,${speed(d).unit}=${pp(d.v)}\\,${V}`}
+            />
+          </p>
+        )}
+        <p>
+          {quantity === 'p'
+            ? 'Die Werte in SI-Einheiten einsetzen:'
+            : 'Nach der gesuchten Größe umstellen:'}
+        </p>
+        <p>
           <InlineMath
-            math={`${pp(
-              data.p,
-            )}\\,${unitP} = m\\cdot ${pp(data.v)}\\,${unitV}\\quad | : ${pp(
-              data.v,
-            )}\\,${unitV}`}
+            math={
+              quantity === 'p'
+                ? `p=${pp(d.m)}\\,${M}\\cdot(${pp(d.v)}\\,${V})`
+                : quantity === 'm'
+                  ? `m=\\frac{p}{v}=\\frac{${pp(d.p)}\\,${P}}{${pp(d.v)}\\,${V}}`
+                  : `v=\\frac{p}{m}=\\frac{${pp(d.p)}\\,${P}}{${pp(d.m)}\\,${M}}`
+            }
           />
-          <br />
-          <InlineMath
-            math={`m = \\tfrac{${pp(data.p)}\\,${unitP}}{${pp(
-              data.v,
-            )}\\,${unitV}}`}
-          />
-          <br />
-          <InlineMath math={`m = ${pp(m)}\\,${unitM}`} />
-        </>
-      )
-    }
-
-    // target === 'v'
-    const v = round2(data.p / data.m)
-    return (
-      <>
-        <p>Beginne mit der Formel für den Impuls:</p>
-        <InlineMath math={`p = m\\cdot v`} />
-        <p>Setze die bekannten Werte ein und stelle die Gleichung nach v um:</p>
-        <InlineMath
-          math={`${pp(
-            data.p,
-          )}\\,${unitP} = ${pp(data.m)}\\,${unitM}\\cdot v\\quad | : ${pp(
-            data.m,
-          )}\\,${unitM}`}
-        />
-        <br />
-        <InlineMath
-          math={`v = \\tfrac{${pp(data.p)}\\,${unitP}}{${pp(
-            data.m,
-          )}\\,${unitM}}`}
-        />
-        <br />
-        <InlineMath math={`v = ${pp(v)}\\,${unitV}`} />
+        </p>
+        <p>
+          <strong>
+            <InlineMath math={`\\boxed{${quantity}=${pp(answer)}\\,${unit}}`} />
+          </strong>
+        </p>
+        {quantity !== 'm' && (
+          <p>
+            Das {answer < 0 ? 'negative' : 'positive'} Vorzeichen bedeutet: Der{' '}
+            {quantity === 'p' ? 'Impuls' : 'Geschwindigkeitsvektor'} zeigt nach{' '}
+            {answer < 0 ? 'links' : 'rechts'}.
+          </p>
+        )}
       </>
     )
   },
