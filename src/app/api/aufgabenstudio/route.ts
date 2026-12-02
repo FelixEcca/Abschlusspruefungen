@@ -15,12 +15,18 @@ import {
 } from '@/studio/server'
 
 export const runtime = 'nodejs'
-export const maxDuration = 120
+export const maxDuration = 60
 
 const maxBodyBytes = 4_100_000
 const maxPreviousLength = 180_000
+const responseReserveMs = 5_000
 const jsonError = (error: string, status: number) =>
   NextResponse.json({ error }, { status })
+const timeoutResponse = () =>
+  jsonError(
+    'Die KI-Anfrage hat zu lange gedauert. Der bisherige Entwurf bleibt erhalten. Versuche es mit weniger Teilaufgaben oder einer kürzeren Vorlage.',
+    504,
+  )
 
 async function multipart(request: Request) {
   const reader = request.body?.getReader()
@@ -67,6 +73,7 @@ function looksLikeFile(type: string, bytes: Buffer) {
 }
 
 export async function POST(request: Request) {
+  const deadline = performance.now() + maxDuration * 1000 - responseReserveMs
   const settings = studioSettings()
   if (!settings)
     return jsonError(
@@ -212,6 +219,10 @@ export async function POST(request: Request) {
     ],
   }
 
+  const timeLeftMs = Math.floor(deadline - performance.now())
+  if (timeLeftMs <= 0) return timeoutResponse()
+  const signal = AbortSignal.timeout(timeLeftMs)
+
   try {
     const response = await fetch('https://api.openai.com/v1/responses', {
       method: 'POST',
@@ -219,7 +230,7 @@ export async function POST(request: Request) {
         authorization: `Bearer ${settings.key}`,
         'content-type': 'application/json',
       },
-      signal: AbortSignal.timeout(105_000),
+      signal,
       body: JSON.stringify({
         model: settings.model,
         store: false,
@@ -288,13 +299,8 @@ export async function POST(request: Request) {
       )
     }
     return NextResponse.json({ draft })
-  } catch (error) {
-    const timedOut = error instanceof Error && error.name === 'TimeoutError'
-    return jsonError(
-      timedOut
-        ? 'Die KI-Anfrage hat zu lange gedauert. Der bisherige Entwurf bleibt erhalten.'
-        : 'Der KI-Dienst ist gerade nicht erreichbar.',
-      timedOut ? 504 : 502,
-    )
+  } catch {
+    if (signal.aborted) return timeoutResponse()
+    return jsonError('Der KI-Dienst ist gerade nicht erreichbar.', 502)
   }
 }

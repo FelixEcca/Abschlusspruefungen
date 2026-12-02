@@ -30,7 +30,7 @@ const training = studioDemo('training', 'Kinematik')
 const exam = studioDemo('exam', '')
 const accessCode = 'fake-studio-code-for-tests'
 
-function route(enabled, model = 'gpt-6-luna') {
+function loadStudioRoute(enabled, model = 'gpt-6-luna') {
   return load('app/api/aufgabenstudio/route.ts', {
     '@/studio/draft': draftModule,
     '@/studio/catalog': {
@@ -44,8 +44,10 @@ function route(enabled, model = 'gpt-6-luna') {
       studioSettings: () =>
         enabled ? { key: 'fake-key', accessCode, model } : null,
     },
-  }).POST
+  })
 }
+
+const route = (...args) => loadStudioRoute(...args).POST
 
 function formRequest({
   brief = training.brief,
@@ -136,6 +138,24 @@ test('unconfigured or unauthorized Studio cannot call the model', async t => {
   })
   assert.equal((await route(true)(formRequest({ file: fakePdf }))).status, 400)
   assert.equal(request.mock.callCount(), 0)
+})
+
+test('responds to model timeouts before the Vercel execution limit', async t => {
+  const { maxDuration, POST } = loadStudioRoute(true)
+  assert.equal(maxDuration, 60)
+  const controller = new AbortController()
+  const timeout = t.mock.method(AbortSignal, 'timeout', () => controller.signal)
+  t.mock.method(globalThis, 'fetch', async (_url, options) => {
+    assert.equal(options.signal, controller.signal)
+    controller.abort()
+    throw new DOMException('Aborted', 'AbortError')
+  })
+
+  const response = await POST(formRequest())
+  const [budget] = timeout.mock.calls[0].arguments
+  assert.ok(budget > 0 && budget <= 55_000)
+  assert.equal(response.status, 504)
+  assert.match((await response.json()).error, /bisherige Entwurf bleibt erhalten/)
 })
 
 test('passes attachments and revision to the provider and returns a validated draft', async t => {
