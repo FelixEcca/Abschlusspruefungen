@@ -32,14 +32,18 @@ diesem Repository als geschütztes Vercel-Preview gebaut werden. Ohne
 Konfiguration bleibt sie im Demomodus. Für eine fiktive Prüfung wähle vor
 »Beispiel laden« die Aufgabenart »Prüfungsaufgabe«.
 
-**KI für das Kollegium freischalten:** Setze in Vercel die folgenden Variablen
-für die dafür vorgesehene Umgebung, beziehungsweise lokal in `.env.local`.
-Aktiviere für das Vercel-Preview den Zugriffsschutz.
+**KI für das Kollegium freischalten:** Das Studio nutzt den bereits
+hinterlegten `OPENAI_API_KEY` der Gisela-App. In derselben Vercel-Umgebung
+fehlt dann nur noch ein `GISELA_STUDIO_ACCESS_CODE`. Änderungen an Variablen
+werden beim nächsten Deployment wirksam. Für ein geschütztes Preview müssen
+beide Variablen auch für Preview gesetzt sein. Lokal gehören sie in `.env.local`.
 
 | Variable | Zweck |
 | --- | --- |
-| `GISELA_STUDIO_OPENAI_KEY` | Server-Schlüssel für das Studio, unabhängig vom Lernenden-Chat |
+| `OPENAI_API_KEY` | Bestehender serverseitiger OpenAI-Schlüssel der Gisela-App. |
+| `GISELA_STUDIO_OPENAI_KEY` | Optionaler separater Schlüssel. Falls gesetzt, verwendet das Studio ihn anstelle des gemeinsamen Schlüssels. |
 | `GISELA_STUDIO_ACCESS_CODE` | Zufälliger Zugangscode für das Kollegium (mindestens 20 Zeichen) |
+| `OPENAI_API_ENABLED` | Wenn `false`, bleiben der Lernenden-Chat und die Studio-KI ausgeschaltet. |
 | `GISELA_STUDIO_MODEL` | Optionaler Modellname; Vorgabe ist `gpt-6-luna`. Der Schlüssel muss das gewählte Modell verwenden dürfen. |
 | `GISELA_STUDIO_MASTER_PROMPT` | Optionale Ergänzungen zu den eingebauten Regeln aus dem Masterprompt |
 | `GISELA_STUDIO_LOG_USAGE` | Optional: `1` protokolliert nur Modell- und Tokenzahlen, darunter gelesene und geschriebene Cache-Tokens. |

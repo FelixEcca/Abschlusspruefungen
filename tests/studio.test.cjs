@@ -30,7 +30,7 @@ const training = studioDemo('training', 'Kinematik')
 const exam = studioDemo('exam', '')
 const accessCode = 'fake-studio-code-for-tests'
 
-function loadStudioRoute(enabled, model = 'gpt-6-luna') {
+function loadStudioRoute(studioSettings) {
   return load('app/api/aufgabenstudio/route.ts', {
     '@/studio/draft': draftModule,
     '@/studio/catalog': {
@@ -41,13 +41,16 @@ function loadStudioRoute(enabled, model = 'gpt-6-luna') {
     },
     '@/studio/server': {
       ...server,
-      studioSettings: () =>
-        enabled ? { key: 'fake-key', accessCode, model } : null,
+      studioSettings,
     },
   })
 }
 
-const route = (...args) => loadStudioRoute(...args).POST
+const configuredRoute = (enabled, model = 'gpt-6-luna') =>
+  loadStudioRoute(() =>
+    enabled ? { key: 'fake-key', accessCode, model } : null,
+  )
+const route = (...args) => configuredRoute(...args).POST
 
 function formRequest({
   brief = training.brief,
@@ -140,8 +143,80 @@ test('unconfigured or unauthorized Studio cannot call the model', async t => {
   assert.equal(request.mock.callCount(), 0)
 })
 
+test('requires a valid Studio access code even with the shared Gisela key', () => {
+  const env = { OPENAI_API_KEY: 'shared-test-key' }
+  assert.equal(server.studioSettings(env), null)
+  assert.equal(
+    server.studioSettings({ ...env, GISELA_STUDIO_ACCESS_CODE: 'short' }),
+    null,
+  )
+
+  const configured = { ...env, GISELA_STUDIO_ACCESS_CODE: accessCode }
+  assert.equal(
+    server.studioSettings({ ...configured, OPENAI_API_ENABLED: 'false' }),
+    null,
+  )
+  assert.equal(
+    server.studioSettings({
+      ...configured,
+      GISELA_STUDIO_OPENAI_KEY: 'override-test-key',
+    })?.key,
+    'override-test-key',
+  )
+})
+
+test('creates a Luna draft using the existing Gisela API key', async t => {
+  const env = {
+    OPENAI_API_KEY: 'shared-test-key',
+    GISELA_STUDIO_OPENAI_KEY: ' ',
+    GISELA_STUDIO_ACCESS_CODE: accessCode,
+  }
+  const { POST } = loadStudioRoute(() => server.studioSettings(env))
+  const provider = t.mock.method(globalThis, 'fetch', async (_url, options) => {
+    assert.equal(options.headers.authorization, 'Bearer shared-test-key')
+    assert.equal(JSON.parse(options.body).model, 'gpt-6-luna')
+    return Response.json({
+      status: 'completed',
+      output: [
+        {
+          content: [
+            { type: 'output_text', text: JSON.stringify(training.draft) },
+          ],
+        },
+      ],
+    })
+  })
+
+  assert.equal((await POST(formRequest({ code: 'wrong' }))).status, 401)
+  assert.equal(provider.mock.callCount(), 0)
+  const response = await POST(formRequest())
+  assert.equal(response.status, 200)
+  assert.deepEqual(await response.json(), { draft: training.draft })
+  assert.equal(provider.mock.callCount(), 1)
+})
+
+test('explains provider access and quota failures without exposing provider messages', async t => {
+  let upstreamStatus = 403
+  t.mock.method(console, 'warn', () => {})
+  t.mock.method(globalThis, 'fetch', async () =>
+    Response.json(
+      { error: 'internal provider details' },
+      { status: upstreamStatus },
+    ),
+  )
+  const POST = route(true)
+  const denied = await POST(formRequest())
+  assert.equal(denied.status, 502)
+  assert.match((await denied.json()).error, /Freigabe für das Studiomodell/)
+
+  upstreamStatus = 429
+  const limited = await POST(formRequest())
+  assert.equal(limited.status, 429)
+  assert.match((await limited.json()).error, /API-Kontingent/)
+})
+
 test('responds to model timeouts before the Vercel execution limit', async t => {
-  const { maxDuration, POST } = loadStudioRoute(true)
+  const { maxDuration, POST } = configuredRoute(true)
   assert.equal(maxDuration, 60)
   const controller = new AbortController()
   const timeout = t.mock.method(AbortSignal, 'timeout', () => controller.signal)
@@ -155,7 +230,10 @@ test('responds to model timeouts before the Vercel execution limit', async t => 
   const [budget] = timeout.mock.calls[0].arguments
   assert.ok(budget > 0 && budget <= 55_000)
   assert.equal(response.status, 504)
-  assert.match((await response.json()).error, /bisherige Entwurf bleibt erhalten/)
+  assert.match(
+    (await response.json()).error,
+    /bisherige Entwurf bleibt erhalten/,
+  )
 })
 
 test('passes attachments and revision to the provider and returns a validated draft', async t => {

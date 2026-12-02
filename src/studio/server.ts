@@ -1,9 +1,11 @@
 import { createHash, timingSafeEqual } from 'node:crypto'
 
-export function studioSettings() {
-  const key = process.env.GISELA_STUDIO_OPENAI_KEY?.trim()
-  const accessCode = process.env.GISELA_STUDIO_ACCESS_CODE?.trim()
-  const model = process.env.GISELA_STUDIO_MODEL?.trim() || 'gpt-6-luna'
+export function studioSettings(env = process.env) {
+  if (env.OPENAI_API_ENABLED === 'false') return null
+
+  const key = env.GISELA_STUDIO_OPENAI_KEY?.trim() || env.OPENAI_API_KEY?.trim()
+  const accessCode = env.GISELA_STUDIO_ACCESS_CODE?.trim()
+  const model = env.GISELA_STUDIO_MODEL?.trim() || 'gpt-6-luna'
   return key && accessCode && accessCode.length >= 20
     ? { key, accessCode, model }
     : null

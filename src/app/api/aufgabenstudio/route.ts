@@ -253,7 +253,20 @@ export async function POST(request: Request) {
     if (!response.ok) {
       console.warn('Aufgabenstudio: Modellanfrage fehlgeschlagen', {
         status: response.status,
+        model: settings.model,
       })
+      if ([401, 403, 404].includes(response.status)) {
+        return jsonError(
+          'OpenAI hat den Zugang abgelehnt. Lass den API-Schlüssel und seine Freigabe für das Studiomodell prüfen.',
+          502,
+        )
+      }
+      if (response.status === 429) {
+        return jsonError(
+          'Bei OpenAI ist eine Nutzungsgrenze erreicht. Versuche es später erneut oder lass das API-Kontingent prüfen.',
+          429,
+        )
+      }
       return jsonError(
         'Die KI-Anfrage konnte nicht verarbeitet werden. Versuche es erneut oder lass den Zugang prüfen.',
         502,
