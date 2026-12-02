@@ -7,6 +7,7 @@ import { proseWrapper } from '@/helper/prose-wrapper'
 import { countLetter } from '@/helper/count-letter'
 import { Fragment, useEffect, useRef } from 'react'
 import { ExerciseWithSubtasks, SingleExercise } from '@/data/types'
+import { exerciseCardClass } from './presentation'
 
 export function ExerciseViewContent() {
   const toHome = ExerciseViewStore.useState(s => s.toHome)
@@ -259,7 +260,7 @@ export function ExerciseViewContent() {
         <div
           className={clsx(
             // 👉 Card klar weiß + Schatten, hebt sich vom EX_BG ab
-            'flex flex-col justify-start pt-2 rounded-xl shadow-lg mb-8 mt-2 px-[1px] items-center border-2 bg-white',
+            exerciseCardClass,
             navIndicatorPosition == i
               ? 'border-blue-500 cursor-pointer'
               : 'border-transparent',

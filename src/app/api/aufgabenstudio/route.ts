@@ -1,0 +1,300 @@
+import { NextResponse } from 'next/server'
+import { getStudioSubject } from '@/studio/catalog'
+import {
+  isStudioBrief,
+  isStudioDraft,
+  MAX_ATTACHMENTS,
+  MAX_ATTACHMENT_BYTES,
+  studioDraftSchema,
+  uploadTypes,
+} from '@/studio/draft'
+import {
+  matchesAccessCode,
+  studioInstructions,
+  studioSettings,
+} from '@/studio/server'
+
+export const runtime = 'nodejs'
+export const maxDuration = 120
+
+const maxBodyBytes = 4_100_000
+const maxPreviousLength = 180_000
+const jsonError = (error: string, status: number) =>
+  NextResponse.json({ error }, { status })
+
+async function multipart(request: Request) {
+  const reader = request.body?.getReader()
+  if (!reader) return null
+  const chunks: Buffer[] = []
+  let bytes = 0
+  try {
+    while (true) {
+      const { done, value } = await reader.read()
+      if (done) break
+      bytes += value.byteLength
+      if (bytes > maxBodyBytes) {
+        await reader.cancel()
+        return null
+      }
+      chunks.push(Buffer.from(value))
+    }
+    return await new Response(Buffer.concat(chunks), {
+      headers: { 'content-type': request.headers.get('content-type') ?? '' },
+    }).formData()
+  } catch {
+    return null
+  } finally {
+    reader.releaseLock()
+  }
+}
+
+function looksLikeFile(type: string, bytes: Buffer) {
+  switch (type) {
+    case 'application/pdf':
+      return bytes.subarray(0, 5).toString() === '%PDF-'
+    case 'image/png':
+      return bytes.subarray(0, 8).toString('hex') === '89504e470d0a1a0a'
+    case 'image/jpeg':
+      return bytes.subarray(0, 3).toString('hex') === 'ffd8ff'
+    case 'image/webp':
+      return (
+        bytes.subarray(0, 4).toString() === 'RIFF' &&
+        bytes.subarray(8, 12).toString() === 'WEBP'
+      )
+    default:
+      return false
+  }
+}
+
+export async function POST(request: Request) {
+  const settings = studioSettings()
+  if (!settings)
+    return jsonError(
+      'Die KI-Erstellung ist noch nicht freigeschaltet. Das Beispiel ist ohne Zugang verfügbar.',
+      503,
+    )
+  if (
+    !matchesAccessCode(
+      request.headers.get('x-gisela-studio-access') ?? '',
+      settings.accessCode,
+    )
+  ) {
+    return jsonError('Der Studio-Zugangscode fehlt oder ist falsch.', 401)
+  }
+  if (Number(request.headers.get('content-length')) > maxBodyBytes) {
+    return jsonError(
+      'Die Anfrage ist zu groß. Kürze die Anhänge oder teile die Aufgabe auf.',
+      413,
+    )
+  }
+
+  const form = await multipart(request)
+  if (!form)
+    return jsonError(
+      'Die Anfrage ist zu groß oder konnte nicht gelesen werden.',
+      400,
+    )
+  const attachments = form.getAll('attachments')
+  if (
+    attachments.length > MAX_ATTACHMENTS ||
+    attachments.some(file => typeof file === 'string') ||
+    attachments.reduce(
+      (sum, file) => sum + (typeof file === 'string' ? 0 : file.size),
+      0,
+    ) > MAX_ATTACHMENT_BYTES
+  )
+    return jsonError(
+      'Höchstens vier Dateien mit insgesamt 3,5 MB sind möglich.',
+      400,
+    )
+
+  let brief: unknown
+  let previous: unknown
+  const revision = form.get('revision')
+  const previousJson = form.get('previous')
+  if (
+    (revision !== null &&
+      (typeof revision !== 'string' ||
+        revision.length > 2400 ||
+        !revision.trim())) ||
+    (previousJson !== null &&
+      (typeof previousJson !== 'string' ||
+        previousJson.length > maxPreviousLength)) ||
+    (revision === null) !== (previousJson === null)
+  )
+    return jsonError(
+      'Der Änderungswunsch oder der vorige Entwurf ist ungültig oder zu groß.',
+      400,
+    )
+  try {
+    brief = JSON.parse(String(form.get('brief')))
+    previous = previousJson === null ? null : JSON.parse(previousJson)
+  } catch {
+    return jsonError('Die Eingaben konnten nicht gelesen werden.', 400)
+  }
+  if (
+    !isStudioBrief(brief) ||
+    (revision === null &&
+      !attachments.length &&
+      brief.parts.some(part => !part.trim()))
+  ) {
+    return jsonError(
+      'Bitte prüfe die Kenndaten und ergänze die Aufgabenstellungen oder eine Vorlage.',
+      400,
+    )
+  }
+  const subject = getStudioSubject(brief)
+  if (
+    !subject ||
+    (brief.kind === 'training' && !subject.topics.includes(brief.topic))
+  ) {
+    return jsonError(
+      'Die gewählte Kombination aus Schulform, Fach und Thema ist nicht verfügbar.',
+      400,
+    )
+  }
+  if (revision !== null && !isStudioDraft(previous, brief)) {
+    return jsonError(
+      'Der vorige Entwurf passt nicht zur Aufgabe. Erstelle einen neuen Entwurf.',
+      400,
+    )
+  }
+
+  const inputs: object[] = [
+    {
+      type: 'input_text',
+      text: JSON.stringify({
+        ...brief,
+        subject: subject.label,
+        ...(revision === null ? {} : { revision, previous }),
+      }),
+    },
+  ]
+  for (const [index, attachment] of attachments.entries()) {
+    if (typeof attachment === 'string') continue
+    const bytes = Buffer.from(await attachment.arrayBuffer())
+    if (
+      !uploadTypes.some(type => type === attachment.type) ||
+      !looksLikeFile(attachment.type, bytes)
+    ) {
+      return jsonError(
+        'Eine Datei ist kein lesbares PDF, PNG, JPG oder WebP.',
+        400,
+      )
+    }
+    const data = `data:${attachment.type};base64,${bytes.toString('base64')}`
+    inputs.push(
+      attachment.type === 'application/pdf'
+        ? {
+            type: 'input_file',
+            filename: `Vorlage-${index + 1}.pdf`,
+            file_data: data,
+          }
+        : { type: 'input_image', image_url: data, detail: 'auto' },
+    )
+  }
+
+  const extraGuidance = process.env.GISELA_STUDIO_MASTER_PROMPT?.trim()
+  const guidance = extraGuidance
+    ? `${studioInstructions}\n\n## Zusätzliche redaktionelle Vorgaben\n${extraGuidance}`
+    : studioInstructions
+  const explicitCache = /^gpt-(?:5\.6|6)(?:[.-]|$)/.test(settings.model)
+  const developerInput = {
+    role: 'developer',
+    content: [
+      {
+        type: 'input_text',
+        text: guidance,
+        ...(explicitCache
+          ? { prompt_cache_breakpoint: { mode: 'explicit' } }
+          : {}),
+      },
+    ],
+  }
+
+  try {
+    const response = await fetch('https://api.openai.com/v1/responses', {
+      method: 'POST',
+      headers: {
+        authorization: `Bearer ${settings.key}`,
+        'content-type': 'application/json',
+      },
+      signal: AbortSignal.timeout(105_000),
+      body: JSON.stringify({
+        model: settings.model,
+        store: false,
+        // Cache the shared rules, not the changing teacher inputs or attachments.
+        ...(explicitCache
+          ? { prompt_cache_options: { mode: 'explicit', ttl: '30m' } }
+          : {}),
+        input: [developerInput, { role: 'user', content: inputs }],
+        max_output_tokens: 18_000,
+        text: {
+          format: {
+            type: 'json_schema',
+            name: 'gisela_studio_draft',
+            strict: true,
+            schema: studioDraftSchema,
+          },
+        },
+      }),
+    })
+    if (!response.ok) {
+      console.warn('Aufgabenstudio: Modellanfrage fehlgeschlagen', {
+        status: response.status,
+      })
+      return jsonError(
+        'Die KI-Anfrage konnte nicht verarbeitet werden. Versuche es erneut oder lass den Zugang prüfen.',
+        502,
+      )
+    }
+    const result = await response.json()
+    if (result.usage && process.env.GISELA_STUDIO_LOG_USAGE === '1') {
+      console.info('Aufgabenstudio: Modellnutzung', {
+        model: settings.model,
+        input: result.usage.input_tokens,
+        cached: result.usage.input_tokens_details?.cached_tokens ?? 0,
+        cacheWrite: result.usage.input_tokens_details?.cache_write_tokens ?? 0,
+        output: result.usage.output_tokens,
+      })
+    }
+    const items = (result.output ?? []).flatMap(
+      (item: { content?: unknown[] }) => item.content ?? [],
+    )
+    const output = items
+      .filter((item: { type: string }) => item.type === 'output_text')
+      .map((item: { text: string }) => item.text)
+      .join('')
+    if (
+      result.status !== 'completed' ||
+      !output ||
+      output.length > maxPreviousLength
+    ) {
+      return jsonError(
+        'Die KI konnte keinen vollständigen Entwurf liefern. Kürze die Vorlage oder teile die Aufgabe auf.',
+        422,
+      )
+    }
+    let draft: unknown
+    try {
+      draft = JSON.parse(output)
+    } catch {
+      draft = null
+    }
+    if (!isStudioDraft(draft, brief)) {
+      return jsonError(
+        'Der Entwurf enthält fehlende, doppelte oder unpassende Varianten. Versuche es erneut oder präzisiere die Eingaben.',
+        422,
+      )
+    }
+    return NextResponse.json({ draft })
+  } catch (error) {
+    const timedOut = error instanceof Error && error.name === 'TimeoutError'
+    return jsonError(
+      timedOut
+        ? 'Die KI-Anfrage hat zu lange gedauert. Der bisherige Entwurf bleibt erhalten.'
+        : 'Der KI-Dienst ist gerade nicht erreichbar.',
+      timedOut ? 504 : 502,
+    )
+  }
+}

@@ -12,6 +12,7 @@ import { reseed } from './state/actions'
 import { useProgress } from '../../../store/progress-store'
 import { ExerciseMarkMenu } from './ExerciseMarkMenu'
 import { useTutorial } from '@/components/onboarding/TutorialProvider'
+import { exerciseRepeatClass, exerciseTitleClass } from './presentation'
 
 export function ExerciseViewHeader() {
   const { notifyTutorial } = useTutorial()
@@ -55,7 +56,7 @@ export function ExerciseViewHeader() {
       ? 'mt-3 mb-1 mx-3 border border-amber-400 bg-amber-50 shadow-md px-4 py-2 rounded-lg'
       : solved
         ? 'mt-3 mb-1 mx-3 border border-green-500 bg-green-50 shadow-md px-4 py-2 rounded-lg'
-        : 'mt-3 mb-1 mx-3 border shadow-md px-4 py-2 rounded-lg bg-white'
+        : exerciseTitleClass
 
   return (
     <>
@@ -89,7 +90,7 @@ export function ExerciseViewHeader() {
 
       <div className="text-left mt-2">
         <button
-          className="group ml-3 rounded-xl bg-gray-200 px-3 py-1 transition-transform duration-150 hover:bg-gray-300 active:scale-95 motion-reduce:transform-none"
+          className={exerciseRepeatClass}
           onClick={() => {
             ExerciseViewStore.update(s => {
               if (content.originalData) {
@@ -111,7 +112,7 @@ export function ExerciseViewHeader() {
         </button>
 
         <button
-          className="group ml-3 rounded-xl bg-gray-200 px-3 py-1 transition-transform duration-150 hover:bg-gray-300 active:scale-95 motion-reduce:transform-none"
+          className={exerciseRepeatClass}
           onClick={() => {
             reseed()
             notifyTutorial('repeat')

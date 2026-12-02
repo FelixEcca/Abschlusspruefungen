@@ -24,3 +24,50 @@ Für ein gutes Arbeitserlebnis, richte noch paar Dinge im Editor ein:
 Lasse jetzt im Terminal `npm start` laufen. Öffne http://localhost:3000/ im Browser. Du hast jetzt eine Vorschau. Änderungen im Code werden sofort dargestellt.
 
 Um deine Änderungen zu veröffentlichen, erstelle über GitHub Desktop einen Commit und pushe.
+
+## Gisela-Aufgabenstudio
+
+Starte lokal mit `npm run dev` und öffne `/aufgabenstudio`. Die Seite kann aus
+diesem Repository als geschütztes Vercel-Preview gebaut werden. Ohne
+Konfiguration bleibt sie im Demomodus. Für eine fiktive Prüfung wähle vor
+»Beispiel laden« die Aufgabenart »Prüfungsaufgabe«.
+
+**KI für das Kollegium freischalten:** Setze in Vercel die folgenden Variablen
+für die dafür vorgesehene Umgebung, beziehungsweise lokal in `.env.local`.
+Aktiviere für das Vercel-Preview den Zugriffsschutz.
+
+| Variable | Zweck |
+| --- | --- |
+| `GISELA_STUDIO_OPENAI_KEY` | Server-Schlüssel für das Studio, unabhängig vom Lernenden-Chat |
+| `GISELA_STUDIO_ACCESS_CODE` | Zufälliger Zugangscode für das Kollegium (mindestens 20 Zeichen) |
+| `GISELA_STUDIO_MODEL` | Optionaler Modellname; Vorgabe ist `gpt-6-luna`. Der Schlüssel muss das gewählte Modell verwenden dürfen. |
+| `GISELA_STUDIO_MASTER_PROMPT` | Optionale Ergänzungen zu den eingebauten Regeln aus dem Masterprompt |
+| `GISELA_STUDIO_LOG_USAGE` | Optional: `1` protokolliert nur Modell- und Tokenzahlen, darunter gelesene und geschriebene Cache-Tokens. |
+
+Der Schlüssel gehört nicht in den Quellcode, in ein Formular oder in den Chat.
+Ausgewählte Anhänge (bis zu vier PDFs oder Bilder, insgesamt 3,5 MB) werden
+bei der Erstellung an OpenAI übermittelt. Bei einer Überarbeitung werden der
+letzte Entwurf und der neue Wunsch übermittelt, keine anwachsende Chat-Historie.
+Anhänge gehen nur auf Wunsch erneut mit oder wenn das Prüfungsoriginal noch
+fehlt. Gisela speichert die Anhänge nicht. Keine personenbezogenen oder nicht
+freigegebenen Unterlagen verwenden.
+
+Die fachlichen Regeln aus dem Masterprompt stehen in `src/studio/server.ts`.
+Die TSX-Vorlagen braucht das Modell nicht, da der Export vom Studio erstellt
+wird. Der Regelblock steht am Anfang jeder Modellanfrage und ist für Luna als
+Cache-Abschnitt markiert. Er wird weiterhin übertragen, bei einem Treffer
+aber als günstigerer Cache-Input abgerechnet. Eingaben aus der Maske und
+Anhänge liegen außerhalb dieses Cache-Abschnitts.
+
+Vorschau und Export nutzen dieselbe Aufgabenlogik. »Nochmal« wählt aus vier bis
+acht erstellten Varianten. Formeln, Tabellen und kartesische Diagramme
+(Linien, Punkte, einfache Balken) werden dargestellt; komplexe Grafiken
+müssen nachbearbeitet werden. Prüfungsdaten und Lösungen sind fachlich mit
+der Vorlage abzugleichen. Fehlen Originaldaten im Entwurf, ist der Export
+für die Prüfungsaufgabe gesperrt.
+
+Der Download erstellt eine einzelne `.tsx`-Datei für dieses Repository mit
+dem benannten Export `exercise`. Bei der Übernahme eine freie ID vergeben,
+die Datei umbenennen und erst nach Fachprüfung in `src/content/exercises.tsx`
+und `src/content/navigations.tsx` beziehungsweise der passenden Prüfungsübersicht
+eintragen. Das Studio veröffentlicht keine Aufgaben.
