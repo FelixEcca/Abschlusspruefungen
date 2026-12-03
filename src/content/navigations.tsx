@@ -3206,8 +3206,16 @@ export const navigationData: { [key: number]: Navigation } = {
         twColor: 'bg-fuchsia-500',
         skillGroups: [
           {
+            name: 'Reifenbezeichnung',
+            skillExercises: [{ id: 28000 }],
+          },
+          {
             name: 'Felgenbezeichnung',
             skillExercises: [{ id: 28001 }],
+          },
+          {
+            name: 'Felgenbezeichnung 2',
+            skillExercises: [{ id: 28002 }],
           },
         ],
       },
