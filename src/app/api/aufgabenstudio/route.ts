@@ -254,7 +254,7 @@ export async function POST(request: Request) {
         text: {
           format: {
             type: 'json_schema',
-            name: 'gisela_studio_parametric_plan',
+            name: 'gisela_studio_jsx_plan',
             strict: true,
             schema: studioPlanSchema,
           },

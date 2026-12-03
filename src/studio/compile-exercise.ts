@@ -3,11 +3,13 @@ import {
   diagramDimensions,
   isStudioPlan,
   originalStudioParameters,
+  studioBlockStrings,
   studioParameterFields,
   studioTemplates,
   studioToken,
   type DiagramTemplate,
   type NumericRef,
+  type StudioBlock,
   type StudioPlan,
   type StudioTemplate,
 } from './parametric'
@@ -20,7 +22,7 @@ const literal = (value: unknown) =>
 const valueCode = (ref: NumericRef) =>
   typeof ref === 'number' ? literal(ref) : `fields.${ref}`
 const empty = (material: StudioTemplate) =>
-  !material.markdown && !material.diagram
+  !material.blocks.length && !material.diagram
 const dynamicDiagram = (diagram: DiagramTemplate | null) =>
   diagram !== null &&
   (diagramDimensions.some(key => typeof diagram[key] === 'string') ||
@@ -41,18 +43,69 @@ function diagramCode(d: DiagramTemplate) {
   return `{ ${values.join(', ')}, series: [${series.join(', ')}] }`
 }
 
-function markdownCode(markdown: string, strings: Set<string>) {
+function splitTemplate(value: string, strings: Set<string>) {
   let start = 0
-  const terms: string[] = []
-  for (const match of markdown.matchAll(studioToken)) {
+  const parts: ({ text: string } | { expression: string })[] = []
+  for (const match of value.matchAll(studioToken)) {
     const pos = match.index ?? 0
     const name = match[1]
-    if (pos > start) terms.push(literal(markdown.slice(start, pos)))
-    terms.push(strings.has(name) ? `fields.${name}` : `pp(fields.${name})`)
+    if (pos > start) parts.push({ text: value.slice(start, pos) })
+    parts.push({
+      expression: strings.has(name) ? `fields.${name}` : `pp(fields.${name})`,
+    })
     start = pos + match[0].length
   }
-  if (start < markdown.length) terms.push(literal(markdown.slice(start)))
-  return terms.join(' + ') || "''"
+  if (start < value.length) parts.push({ text: value.slice(start) })
+  return parts
+}
+
+function templateCode(value: string, strings: Set<string>) {
+  return (
+    splitTemplate(value, strings)
+      .map(part => ('text' in part ? literal(part.text) : part.expression))
+      .join(' + ') || "''"
+  )
+}
+
+function jsxText(value: string, strings: Set<string>) {
+  return splitTemplate(value, strings)
+    .map(part =>
+      'text' in part
+        ? part.text.replace(
+            /[&<>{}\t\r\n\u2028\u2029]/g,
+            c => `&#${c.charCodeAt(0)};`,
+          )
+        : `{${part.expression}}`,
+    )
+    .join('')
+}
+
+function blockCode(block: StudioBlock, strings: Set<string>, indent: string) {
+  if (block.kind === 'paragraph') {
+    const children = block.content.map(({ kind, value }) => {
+      if (kind === 'inlineMath')
+        return `<InlineMath math={${templateCode(value, strings)}} />`
+      const text = jsxText(value, strings)
+      return kind === 'strong' ? `<strong>${text}</strong>` : text
+    })
+    return [`${indent}<p>${children.join('')}</p>`]
+  }
+  if (block.kind === 'blockMath')
+    return [
+      `${indent}<div className="max-w-full overflow-x-auto">`,
+      `${indent}  <BlockMath math={${templateCode(block.math, strings)}} />`,
+      `${indent}</div>`,
+    ]
+  const cells = (row: string[]) =>
+    `[${row.map(value => templateCode(value, strings)).join(', ')}]`
+  return [
+    `${indent}<ValueTable`,
+    `${indent}  headers={${cells(block.headers)}}`,
+    `${indent}  rows={[`,
+    ...block.rows.map(row => `${indent}    ${cells(row)},`),
+    `${indent}  ]}`,
+    `${indent}/>`,
+  ]
 }
 
 export function compileStudioExercise(
@@ -71,15 +124,26 @@ export function compileStudioExercise(
   const strings = new Set(
     fields.filter(([, type]) => type === 'string').map(([name]) => name),
   )
-  const imports = [
-    "import type { Exercise } from '@/data/types'",
-    "import { StudioMaterial } from '@/studio/exercise'",
-  ]
+  const imports = ["import type { Exercise } from '@/data/types'"]
   const templates = studioTemplates(plan)
+  const blocks = templates.flatMap(c => c.blocks)
+  const mathImports = [
+    blocks.some(
+      b =>
+        b.kind === 'paragraph' && b.content.some(c => c.kind === 'inlineMath'),
+    ) && 'InlineMath',
+    blocks.some(b => b.kind === 'blockMath') && 'BlockMath',
+  ].filter(Boolean)
+  if (mathImports.length)
+    imports.push(`import { ${mathImports.join(', ')} } from 'react-katex'`)
+  if (blocks.some(b => b.kind === 'table'))
+    imports.push(
+      "import { ValueTable } from '@/components/exercise-view/ValueTable'",
+    )
   if (
-    templates.some(c =>
-      Array.from(c.markdown.matchAll(studioToken)).some(
-        m => !strings.has(m[1]),
+    blocks.some(block =>
+      studioBlockStrings(block).some(value =>
+        Array.from(value.matchAll(studioToken)).some(m => !strings.has(m[1])),
       ),
     )
   )
@@ -90,7 +154,10 @@ export function compileStudioExercise(
     c.diagram ? [diagramCode(c.diagram)] : [],
   )
   if (diagrams.length)
-    imports.push("import { isStudioDiagram } from '@/studio/draft'")
+    imports.push(
+      "import { StudioDiagramView } from '@/studio/StudioDiagramView'",
+      "import { isStudioDiagram } from '@/studio/draft'",
+    )
 
   const derived = new Set<string>()
   const assignments = plan.calculations.map(({ name, op, args }) => {
@@ -131,16 +198,13 @@ export function compileStudioExercise(
   })
 
   function method(name: string, materials: StudioTemplate[], base: string) {
-    const formatted = materials
-      .filter(c => !empty(c))
-      .map(c => ({
-        markdown: markdownCode(c.markdown, strings),
-        diagram: c.diagram ? diagramCode(c.diagram) : 'null',
-        dynamic:
-          Array.from(c.markdown.matchAll(studioToken)).length > 0 ||
-          dynamicDiagram(c.diagram),
-      }))
-    const dynamic = formatted.some(c => c.dynamic)
+    const formatted = materials.filter(c => !empty(c))
+    const dynamic = formatted.some(
+      c =>
+        c.blocks.some(block =>
+          studioBlockStrings(block).some(value => !!value.match(studioToken)),
+        ) || dynamicDiagram(c.diagram),
+    )
     return [
       `${base}${name}(${dynamic ? '{ data }' : ''}) {`,
       ...(dynamic ? [`${base}  const fields = ${calcCall}`] : []),
@@ -148,10 +212,16 @@ export function compileStudioExercise(
         ? [
             `${base}  return (`,
             `${base}    <>`,
-            ...formatted.map(
-              c =>
-                `${base}      <StudioMaterial content={{ markdown: ${c.markdown}, diagram: ${c.diagram} }} />`,
-            ),
+            ...formatted.flatMap(c => [
+              ...c.blocks.flatMap(block =>
+                blockCode(block, strings, `${base}      `),
+              ),
+              ...(c.diagram
+                ? [
+                    `${base}      <StudioDiagramView diagram={${diagramCode(c.diagram)}} />`,
+                  ]
+                : []),
+            ]),
             `${base}    </>`,
             `${base}  )`,
           ]

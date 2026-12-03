@@ -1,7 +1,14 @@
 import type { StudioBrief } from './draft'
-import type { StudioPlan, StudioTemplate } from './parametric'
+import type { StudioBlock, StudioPlan, StudioTemplate } from './parametric'
 
-const md = (markdown: string): StudioTemplate => ({ markdown, diagram: null })
+const paragraph = (value: string): StudioBlock => ({
+  kind: 'paragraph',
+  content: [{ kind: 'text', value }],
+})
+const material = (...blocks: StudioBlock[]): StudioTemplate => ({
+  blocks,
+  diagram: null,
+})
 
 export function parametricStudioDemo(
   kind: StudioBrief['kind'],
@@ -84,25 +91,47 @@ export function parametricStudioDemo(
             { name: 'chartOffset', value: 1 },
           ]
         : null,
-    intro: md('Es werden zwei gleichförmige Bewegungen untersucht.'),
+    intro: material(
+      paragraph('Es werden zwei gleichförmige Bewegungen untersucht.'),
+    ),
     parts: [
       {
         points: 3,
         duration: 5,
-        question: md(
-          'Bestimme die Geschwindigkeit aus der Tabelle.\n\n| Zeit in s | 0 | {{tableStep}} | {{t2}} | {{t3}} |\n| --- | --- | --- | --- | --- |\n| Ort in m | {{tableX0}} | {{x1}} | {{x2}} | {{x3}} |',
+        question: material(
+          {
+            kind: 'paragraph',
+            content: [
+              { kind: 'text', value: 'Bestimme die Geschwindigkeit ' },
+              { kind: 'inlineMath', value: 'v' },
+              { kind: 'text', value: ' aus der Tabelle.' },
+            ],
+          },
+          {
+            kind: 'table',
+            headers: ['Zeit in s', '0', '{{tableStep}}', '{{t2}}', '{{t3}}'],
+            rows: [['Ort in m', '{{tableX0}}', '{{x1}}', '{{x2}}', '{{x3}}']],
+          },
         ),
-        solution:
-          md(String.raw`Die Geschwindigkeit ist der Quotient aus Ortsänderung und Zeitspanne.
-
-$$v = \frac{\Delta x}{\Delta t} = \frac{({{x1}} - {{tableX0}})\,\mathrm{m}}{{{tableStep}}\,\mathrm{s}} = {{tableV}}\,\mathrm{m/s}$$`),
+        solution: material(
+          paragraph(
+            'Die Geschwindigkeit ist der Quotient aus Ortsänderung und Zeitspanne.',
+          ),
+          {
+            kind: 'blockMath',
+            math: String.raw`v = \frac{\Delta x}{\Delta t} = \frac{({{x1}} - {{tableX0}})\,\mathrm{m}}{{{tableStep}}\,\mathrm{s}} = {{tableV}}\,\mathrm{m/s}`,
+          },
+        ),
       },
       {
         points: 3,
         duration: 5,
         question: {
-          markdown:
-            '{{context}} bewegt sich gleichförmig. Bestimme die Geschwindigkeit aus dem Diagramm.',
+          blocks: [
+            paragraph(
+              '{{context}} bewegt sich gleichförmig. Bestimme die Geschwindigkeit aus dem Diagramm.',
+            ),
+          ],
           diagram: {
             caption: 'Ort-Zeit-Diagramm',
             xLabel: 'Zeit t (s)',
@@ -125,10 +154,15 @@ $$v = \frac{\Delta x}{\Delta t} = \frac{({{x1}} - {{tableX0}})\,\mathrm{m}}{{{ta
             ],
           },
         },
-        solution:
-          md(String.raw`Wähle die beiden Gitterpunkte am Anfang und Ende der Geraden.
-
-$$v = \frac{({{chartEnd}} - {{chartX0}})\,\mathrm{m}}{({{chartTMax}} - 0)\,\mathrm{s}} = {{chartV}}\,\mathrm{m/s}$$`),
+        solution: material(
+          paragraph(
+            'Wähle die beiden Gitterpunkte am Anfang und Ende der Geraden.',
+          ),
+          {
+            kind: 'blockMath',
+            math: String.raw`v = \frac{({{chartEnd}} - {{chartX0}})\,\mathrm{m}}{({{chartTMax}} - 0)\,\mathrm{s}} = {{chartV}}\,\mathrm{m/s}`,
+          },
+        ),
       },
     ],
     reviewNotes:

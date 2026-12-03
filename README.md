@@ -72,8 +72,10 @@ Aufgabenkarten und die Lösungsdarstellung der Lern-App.
 
 Der Export enthält ein typisiertes `DATA`, `generator(rng)`, gegebenenfalls
 `constraint` und `originalData` sowie die Aufgaben- und Lösungsfunktionen.
-Formeln, Tabellen und kartesische Diagramme (Linien, Punkte, einfache Balken)
-werden unterstützt; komplexe Grafiken müssen nachbearbeitet werden.
+Absätze stehen direkt als JSX in der Datei, Formeln als `InlineMath` oder
+`BlockMath` aus KaTeX, ohne Markdown-Renderer. Tabellen und kartesische
+Diagramme (Linien, Punkte, einfache Balken) werden unterstützt; komplexe
+Grafiken müssen nachbearbeitet werden.
 Prüfungsdaten und Lösungen fachlich mit der Vorlage abgleichen. Fehlen
 Originaldaten im Entwurf, bleibt der Export für die Prüfungsaufgabe gesperrt.
 

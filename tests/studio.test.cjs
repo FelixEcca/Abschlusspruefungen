@@ -52,10 +52,32 @@ const examPlan = parametricStudioDemo('exam', '')
 const training = studioDemo('training', 'Kinematik')
 const exam = studioDemo('exam', '')
 const accessCode = 'fake-studio-code-for-tests'
+const print = load('helper/pretty-print.tsx', { './math-builder': {} })
+const valueTable = load('components/exercise-view/ValueTable.tsx')
+const diagramView = load('studio/StudioDiagramView.tsx')
+const { previewStudioExercise } = load('studio/parametric-exercise.tsx', {
+  '@/components/exercise-view/ValueTable': valueTable,
+  '@/helper/pretty-print': print,
+  './StudioDiagramView': diagramView,
+  './parametric': parametric,
+})
+const render = element =>
+  renderToStaticMarkup(element).replace(/:[Rr][0-9a-z]+:/g, ':svg:')
+const downloadDeps = {
+  '@/components/exercise-view/ValueTable': valueTable,
+  '@/studio/StudioDiagramView': diagramView,
+  '@/studio/draft': draftModule,
+  '@/helper/pretty-print': print,
+  '@/helper/round-to-digits': load('helper/round-to-digits.tsx'),
+}
+const paragraph = value => ({
+  kind: 'paragraph',
+  content: [{ kind: 'text', value }],
+})
+const material = (...blocks) => ({ blocks, diagram: null })
 
 test('changing lengths and kerfs produces real variation and correct derived results', () => {
   const { Rng } = rngModule
-  const md = markdown => ({ markdown, diagram: null })
   const brief = {
     ...examPlan.brief,
     parts: ['Berechne die Anzahl und die Restlänge.'],
@@ -80,16 +102,20 @@ test('changing lengths and kerfs produces real variation and correct derived res
       { name: 'teil', value: 148 },
       { name: 'schnitt', value: 2 },
     ],
-    intro: md(''),
+    intro: material(),
     parts: [
       {
         points: 2,
         duration: null,
-        question: md(
-          'Länge {{stange}} mm, Teilstück {{teil}} mm und Sägeschnitt {{schnitt}} mm.',
+        question: material(
+          paragraph(
+            'Länge {{stange}} mm, Teilstück {{teil}} mm und Sägeschnitt {{schnitt}} mm.',
+          ),
         ),
-        solution: md(
-          'Es passen {{anzahl}} Teilstücke hinein. Übrig bleiben {{rest}} mm.',
+        solution: material(
+          paragraph(
+            'Es passen {{anzahl}} Teilstücke hinein. Übrig bleiben {{rest}} mm.',
+          ),
         ),
       },
     ],
@@ -143,26 +169,7 @@ test('changing lengths and kerfs produces real variation and correct derived res
   assert.doesNotMatch(file.source, /tasks:|buildStudioExercise|variants:/)
 })
 
-test('the normal TSX export runs the same generator and renders the same material as the studio', async () => {
-  const deps = {}
-  for (const id of [
-    'react-markdown',
-    'rehype-katex',
-    'remark-gfm',
-    'remark-math',
-  ])
-    deps[id] = { __esModule: true, ...(await import(id)) }
-  const material = load('studio/exercise.tsx', {
-    ...deps,
-    '@/helper/markdown-math': load('helper/markdown-math.ts'),
-    './StudioDiagramView': load('studio/StudioDiagramView.tsx'),
-  })
-  const print = load('helper/pretty-print.tsx', { './math-builder': {} })
-  const { previewStudioExercise } = load('studio/parametric-exercise.tsx', {
-    '@/helper/pretty-print': print,
-    './exercise': material,
-    './parametric': parametric,
-  })
+test('the normal TSX export runs the same generator and renders the same material as the studio', () => {
   const { brief, draft } = examPlan
   const source = 'Prüfung 2023'
   assert.equal(parametric.isStudioPlan(draft, brief), true)
@@ -188,14 +195,20 @@ test('the normal TSX export runs the same generator and renders the same materia
   assert.match(file.source, /rng.randomIntBetween/)
   assert.match(file.source, /rng.randomItemFromArray/)
   assert.match(file.source, /tasks: \[/)
-  assert.doesNotMatch(file.source, /variants:|buildStudioExercise/)
+  assert.match(
+    file.source,
+    /<p>Bestimme die Geschwindigkeit <InlineMath math=\{"v"\} \/> aus der Tabelle\.<\/p>/,
+  )
+  assert.match(file.source, /<ValueTable/)
+  assert.match(file.source, /<BlockMath/)
+  assert.match(file.source, /<StudioDiagramView/)
+  assert.doesNotMatch(
+    file.source,
+    /variants:|buildStudioExercise|StudioMaterial|markdown/,
+  )
   const { exercise17000: downloaded } = load(
     'studio/17000.tsx',
-    {
-      '@/studio/exercise': material,
-      '@/studio/draft': draftModule,
-      '@/helper/pretty-print': print,
-    },
+    downloadDeps,
     file.source,
   )
   const visible = new Set()
@@ -216,8 +229,6 @@ test('the normal TSX export runs the same generator and renders the same materia
   }
   assert.ok(visible.size > 65)
   assert.deepEqual(preview.originalData, downloaded.originalData)
-  const render = element =>
-    renderToStaticMarkup(element).replace(/:R[0-9a-z]+:/g, ':svg:')
   const original = { data: preview.originalData }
   for (const [i, task] of preview.tasks.entries()) {
     assert.equal(
@@ -232,6 +243,117 @@ test('the normal TSX export runs the same generator and renders the same materia
   assert.match(render(downloaded.tasks[0].task(original)), /<table>/)
   assert.match(render(downloaded.tasks[1].task(original)), /<polyline/)
   assert.match(render(downloaded.tasks[1].solution(original)), /class="katex"/)
+})
+
+test('Metall zuschneiden exports paragraphs, a KaTeX calculation and a bold result', () => {
+  const brief = { ...training.brief, parts: ['Berechne den Metallbedarf.'] }
+  const plan = {
+    title: 'Metall zuschneiden',
+    duration: 5,
+    parameters: [
+      { kind: 'integer', name: 'stueckzahl', min: 3, max: 8, step: 1 },
+      { kind: 'choice', name: 'laenge', values: [0.3, 0.4, 0.5, 0.6, 0.8, 1] },
+    ],
+    calculations: [
+      { name: 'rohlaenge', op: 'mul', args: ['stueckzahl', 'laenge'] },
+      { name: 'gesamtlaenge', op: 'round', args: ['rohlaenge', 2] },
+    ],
+    constraints: [],
+    original: [
+      { name: 'stueckzahl', value: 4 },
+      { name: 'laenge', value: 0.5 },
+    ],
+    intro: material(paragraph('Bearbeite die Aufgabe zum Zuschnitt.')),
+    parts: [
+      {
+        points: 2,
+        duration: null,
+        question: material(
+          paragraph(
+            'Wie viel Metall braucht man für {{stueckzahl}} Werkstücke à {{laenge}} m?',
+          ),
+        ),
+        solution: material(
+          paragraph(
+            'Multipliziere die Anzahl der Werkstücke mit der Länge eines Werkstücks:',
+          ),
+          {
+            kind: 'blockMath',
+            math: String.raw`{{stueckzahl}} \cdot {{laenge}}\,\mathrm{m} = {{gesamtlaenge}}\,\mathrm{m}`,
+          },
+          {
+            kind: 'paragraph',
+            content: [
+              { kind: 'text', value: 'Es werden insgesamt ' },
+              { kind: 'strong', value: '{{gesamtlaenge}} m' },
+              { kind: 'text', value: ' Metall benötigt.' },
+            ],
+          },
+        ),
+      },
+    ],
+    reviewNotes: [],
+  }
+  const source = '[Grundlagen]'
+  const file = compileStudioExercise(25000, plan, brief, source)
+  assert.match(
+    file.source,
+    /<p>Wie viel Metall braucht man für \{pp\(fields.stueckzahl\)\}/,
+  )
+  assert.match(file.source, /<BlockMath math=/)
+  assert.match(file.source, /<strong>\{pp\(fields.gesamtlaenge\)\} m<\/strong>/)
+  assert.doesNotMatch(file.source, /InlineMath|StudioMaterial|markdown/)
+  const { exercise25000: exercise } = load(
+    'studio/25000.tsx',
+    downloadDeps,
+    file.source,
+  )
+  const preview = previewStudioExercise(plan, { source, useCalculator: true })
+  const original = { data: exercise.originalData }
+  assert.equal(render(exercise.task(original)), render(preview.task(original)))
+  assert.equal(
+    render(exercise.solution(original)),
+    render(preview.solution(original)),
+  )
+  assert.match(render(exercise.task(original)), /4 Werkstücke à 0,5 m/)
+  assert.match(render(exercise.solution(original)), /class="katex-display"/)
+  assert.match(
+    render(exercise.solution(original)),
+    /insgesamt <strong>2 m<\/strong> Metall/,
+  )
+})
+
+test('native JSX escapes model text and rejects invalid structures or math references', () => {
+  const { draft, brief } = trainingPlan
+  const unsafeText = 'Vergleiche <img src=x>, 1 < 2 & 2 > 1, {x}, &lt; und €.'
+  const plan = structuredClone(draft)
+  plan.intro = material(paragraph(unsafeText))
+  const file = compileStudioExercise(17000, plan, brief, 'Training')
+  const { exercise17000: downloaded } = load(
+    'studio/17000.tsx',
+    downloadDeps,
+    file.source,
+  )
+  const preview = previewStudioExercise(plan, {
+    source: 'Training',
+    useCalculator: true,
+  })
+  assert.equal(
+    render(downloaded.intro({})),
+    render(preview.intro({ data: {} })),
+  )
+  assert.doesNotMatch(render(downloaded.intro({})), /<img/)
+  assert.match(render(downloaded.intro({})), /&lt;img/)
+  const invalid = [
+    { markdown: 'old Markdown text', diagram: null },
+    material({ kind: 'blockMath', math: '$$x$$' }),
+    material({ kind: 'blockMath', math: '{{context}}' }),
+    material({ kind: 'unknown', value: 'content' }),
+    material({ kind: 'table', headers: ['A', 'B'], rows: [['2']] }),
+  ]
+  for (const intro of invalid) {
+    assert.equal(parametric.isStudioPlan({ ...draft, intro }, brief), false)
+  }
 })
 
 test('a slope chart has arrowheads, one origin label and the same scale for x and y', () => {

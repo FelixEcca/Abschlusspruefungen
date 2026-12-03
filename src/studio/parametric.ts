@@ -27,8 +27,16 @@ export type DiagramTemplate = Omit<
       points: { x: NumericRef; y: NumericRef }[]
     })[]
   }
+export type StudioInline = {
+  kind: 'text' | 'strong' | 'inlineMath'
+  value: string
+}
+export type StudioBlock =
+  | { kind: 'paragraph'; content: StudioInline[] }
+  | { kind: 'blockMath'; math: string }
+  | { kind: 'table'; headers: string[]; rows: string[][] }
 export interface StudioTemplate {
-  markdown: string
+  blocks: StudioBlock[]
   diagram: DiagramTemplate | null
 }
 export interface StudioPlan {
@@ -87,7 +95,24 @@ const chart = shape({
   yStep: val,
   series: array(series),
 })
-const content = shape({ markdown: str, diagram: nullable(chart) })
+const inline = shape({
+  kind: choice(['text', 'strong', 'inlineMath']),
+  value: str,
+})
+const paragraph = shape({
+  kind: choice(['paragraph']),
+  content: array(inline),
+})
+const blockMath = shape({ kind: choice(['blockMath']), math: str })
+const table = shape({
+  kind: choice(['table']),
+  headers: array(str),
+  rows: array(array(str)),
+})
+const content = shape({
+  blocks: array({ anyOf: [paragraph, blockMath, table] }),
+  diagram: nullable(chart),
+})
 const integer = shape({
   kind: choice(['integer']),
   name: str,
@@ -224,12 +249,68 @@ function numericRef(value: unknown, fields: Fields) {
   )
 }
 
+function templateText(
+  value: unknown,
+  fields: Fields,
+  max: number,
+  math = false,
+) {
+  return (
+    text(value, max) &&
+    (!math || (value.trim() !== '' && !/^\s*(?:\$|\\\(|\\\[)/.test(value))) &&
+    Array.from(value.matchAll(studioToken)).every(([, name]) =>
+      math ? fields.get(name) === 'number' : fields.has(name),
+    )
+  )
+}
+
+function validateBlock(value: unknown, fields: Fields) {
+  if (record(value, paragraph.required) && value.kind === 'paragraph') {
+    return (
+      items(value.content, 1, 24) &&
+      value.content.every(
+        (entry): entry is StudioInline =>
+          record(entry, inline.required) &&
+          (entry.kind === 'text' ||
+            entry.kind === 'strong' ||
+            entry.kind === 'inlineMath') &&
+          templateText(entry.value, fields, 1200, entry.kind === 'inlineMath'),
+      ) &&
+      value.content.some(entry => entry.value.trim() !== '')
+    )
+  }
+  if (record(value, blockMath.required) && value.kind === 'blockMath')
+    return templateText(value.math, fields, 1600, true)
+  if (record(value, table.required) && value.kind === 'table') {
+    const { headers, rows } = value
+    return (
+      items(headers, 1, 12) &&
+      headers.every(cell => templateText(cell, fields, 200)) &&
+      items(rows, 1, 24) &&
+      rows.every(
+        row =>
+          items(row, headers.length, headers.length) &&
+          row.every(cell => templateText(cell, fields, 200)),
+      )
+    )
+  }
+  return false
+}
+
+export function studioBlockStrings(block: StudioBlock) {
+  if (block.kind === 'paragraph') return block.content.map(p => p.value)
+  if (block.kind === 'blockMath') return [block.math]
+  return [...block.headers, ...block.rows.flat()]
+}
+
 function validateTemplate(value: unknown, fields: Fields, required: boolean) {
-  if (!record(value, content.required) || !text(value.markdown, 3800))
+  if (
+    !record(value, content.required) ||
+    !items(value.blocks, 0, 20) ||
+    !value.blocks.every(block => validateBlock(block, fields))
+  )
     return false
-  for (const match of value.markdown.matchAll(studioToken))
-    if (!fields.has(match[1])) return false
-  if (value.diagram === null) return !required || !!value.markdown.trim()
+  if (value.diagram === null) return !required || value.blocks.length > 0
   const d = value.diagram
   return (
     record(d, chart.required) &&
@@ -445,8 +526,10 @@ export function passesStudioConstraints(
 export function studioQuestionKey(plan: StudioPlan, fields: StudioParameters) {
   return JSON.stringify(
     [plan.intro, ...plan.parts.map(p => p.question)].map(c => [
-      c.markdown.replace(studioToken, (_, name: string) =>
-        String(fields[name]),
+      c.blocks.map(block =>
+        studioBlockStrings(block).map(value =>
+          value.replace(studioToken, (_, name: string) => String(fields[name])),
+        ),
       ),
       c.diagram && resolveStudioDiagram(c.diagram, fields),
     ]),
