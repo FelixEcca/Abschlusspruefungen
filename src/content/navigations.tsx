@@ -2832,6 +2832,10 @@ export const navigationData: { [key: number]: Navigation } = {
             name: 'Break-Even-Point',
             skillExercises: [{ id: 12000 }],
           },
+          {
+            name: 'Kosten berechnen',
+            skillExercises: [{ id: 12001 }],
+          },
         ],
       },
     ],
