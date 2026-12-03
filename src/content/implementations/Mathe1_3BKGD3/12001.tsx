@@ -1,109 +1,108 @@
-import { buildStudioExercise } from '@/studio/exercise'
-import type { StudioDraft } from '@/studio/draft'
+import type { Exercise } from '@/data/types'
+import { BlockMath } from 'react-katex'
 
-const draft: StudioDraft = {
-  "title": "Kosten berechnen",
-  "duration": 15,
-  "partPoints": [
-    4
-  ],
-  "variants": [
-    {
-      "intro": {
-        "markdown": "",
-        "diagram": null
-      },
-      "parts": [
-        {
-          "question": {
-            "markdown": "### a)\nEine Druckerei produziert **180 Notizbücher**. Für die Einrichtung der Produktion fallen **42,00 € Fixkosten** an. Die variablen Kosten betragen **1,35 € pro Notizbuch**.\n\nBerechne die Gesamtkosten für diesen Auftrag.",
-            "diagram": null
-          },
-          "solution": {
-            "markdown": "Zuerst berechne ich die variablen Kosten:\n$$180\\cdot 1{,}35\\,€=243{,}00\\,€$$\n\nDann addiere ich die Fixkosten:\n$$42{,}00\\,€+243{,}00\\,€=\\boxed{285{,}00\\,€}$$",
-            "diagram": null
-          }
-        }
-      ]
-    },
-    {
-      "intro": {
-        "markdown": "",
-        "diagram": null
-      },
-      "parts": [
-        {
-          "question": {
-            "markdown": "### a)\nEine Bäckerei verpackt **240 Kuchenstücke**. Für die Vorbereitung des Verpackungsplatzes fallen **36,00 € Fixkosten** an. Die variablen Kosten betragen **0,85 € pro Kuchenstück**.\n\nBerechne die Gesamtkosten für diesen Auftrag.",
-            "diagram": null
-          },
-          "solution": {
-            "markdown": "Zuerst berechne ich die variablen Kosten:\n$$240\\cdot 0{,}85\\,€=204{,}00\\,€$$\n\nDann addiere ich die Fixkosten:\n$$36{,}00\\,€+204{,}00\\,€=\\boxed{240{,}00\\,€}$$",
-            "diagram": null
-          }
-        }
-      ]
-    },
-    {
-      "intro": {
-        "markdown": "",
-        "diagram": null
-      },
-      "parts": [
-        {
-          "question": {
-            "markdown": "### a)\nEine Werkstatt stellt **125 Kerzen** her. Für das Einrichten der Maschinen fallen **28,00 € Fixkosten** an. Die variablen Kosten betragen **1,60 € pro Kerze**.\n\nBerechne die Gesamtkosten für diesen Auftrag.",
-            "diagram": null
-          },
-          "solution": {
-            "markdown": "Zuerst berechne ich die variablen Kosten:\n$$125\\cdot 1{,}60\\,€=200{,}00\\,€$$\n\nDann addiere ich die Fixkosten:\n$$28{,}00\\,€+200{,}00\\,€=\\boxed{228{,}00\\,€}$$",
-            "diagram": null
-          }
-        }
-      ]
-    },
-    {
-      "intro": {
-        "markdown": "",
-        "diagram": null
-      },
-      "parts": [
-        {
-          "question": {
-            "markdown": "### a)\nEin Nähbetrieb fertigt **90 Stofftaschen**. Für die Vorbereitung des Auftrags fallen **55,00 € Fixkosten** an. Die variablen Kosten betragen **2,40 € pro Stofftasche**.\n\nBerechne die Gesamtkosten für diesen Auftrag.",
-            "diagram": null
-          },
-          "solution": {
-            "markdown": "Zuerst berechne ich die variablen Kosten:\n$$90\\cdot 2{,}40\\,€=216{,}00\\,€$$\n\nDann addiere ich die Fixkosten:\n$$55{,}00\\,€+216{,}00\\,€=\\boxed{271{,}00\\,€}$$",
-            "diagram": null
-          }
-        }
-      ]
-    },
-    {
-      "intro": {
-        "markdown": "",
-        "diagram": null
-      },
-      "parts": [
-        {
-          "question": {
-            "markdown": "### a)\nEin Blumenladen stellt **160 Blumensträuße** zusammen. Für die Vorbereitung des Arbeitsplatzes fallen **47,00 € Fixkosten** an. Die variablen Kosten betragen **1,25 € pro Blumenstrauß**.\n\nBerechne die Gesamtkosten für diesen Auftrag.",
-            "diagram": null
-          },
-          "solution": {
-            "markdown": "Zuerst berechne ich die variablen Kosten:\n$$160\\cdot 1{,}25\\,€=200{,}00\\,€$$\n\nDann addiere ich die Fixkosten:\n$$47{,}00\\,€+200{,}00\\,€=\\boxed{247{,}00\\,€}$$",
-            "diagram": null
-          }
-        }
-      ]
-    }
-  ],
-  "original": null,
-  "reviewNotes": []
+const kontexte = [
+  {
+    betrieb: 'Eine Druckerei produziert',
+    produkt: 'Notizbücher',
+    einheit: 'Notizbuch',
+    preisbereich: [95, 175],
+  },
+  {
+    betrieb: 'Eine Bäckerei verpackt',
+    produkt: 'Kuchenstücke',
+    einheit: 'Kuchenstück',
+    preisbereich: [55, 115],
+  },
+  {
+    betrieb: 'Eine Werkstatt produziert',
+    produkt: 'Kerzen',
+    einheit: 'Kerze',
+    preisbereich: [110, 210],
+  },
+  {
+    betrieb: 'Ein Nähbetrieb fertigt',
+    produkt: 'Stofftaschen',
+    einheit: 'Stofftasche',
+    preisbereich: [180, 320],
+  },
+  {
+    betrieb: 'Ein Blumenladen bindet',
+    produkt: 'kleine Blumensträuße',
+    einheit: 'Blumenstrauß',
+    preisbereich: [100, 220],
+  },
+] as const
+
+interface DATA {
+  kontext: (typeof kontexte)[number]
+  stueckzahl: number
+  fixkostenCent: number
+  stueckkostenCent: number
 }
 
-export const exercise12001 = buildStudioExercise(draft, {
-  "source": "[Grundlagen]",
-  "useCalculator": true
-})
+function geld(cent: number) {
+  return (cent / 100).toLocaleString('de-DE', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })
+}
+
+function geldFormel(cent: number) {
+  return `${geld(cent).replaceAll('.', '\\,').replace(',', '{,}')}\\,€`
+}
+
+export const exercise12001: Exercise<DATA> = {
+  title: 'Kosten berechnen',
+  source: '[Grundlagen]',
+  useCalculator: true,
+  duration: 15,
+  points: 4,
+  generator(rng) {
+    const kontext = rng.randomItemFromArray([...kontexte])
+    const [min, max] = kontext.preisbereich
+    return {
+      kontext,
+      stueckzahl: rng.randomIntBetween(75, 250, 5),
+      fixkostenCent: 100 * rng.randomIntBetween(25, 65),
+      stueckkostenCent: rng.randomIntBetween(min, max, 5),
+    }
+  },
+  task({ data }) {
+    const { kontext, stueckzahl, fixkostenCent, stueckkostenCent } = data
+    return (
+      <>
+        <p>
+          {kontext.betrieb}{' '}
+          <strong>
+            {stueckzahl} {kontext.produkt}
+          </strong>
+          . Für den Auftrag fallen{' '}
+          <strong>{geld(fixkostenCent)} € Fixkosten</strong> an. Die variablen
+          Kosten betragen{' '}
+          <strong>
+            {geld(stueckkostenCent)} € pro {kontext.einheit}
+          </strong>
+          .
+        </p>
+        <p>Berechne die Gesamtkosten für diesen Auftrag.</p>
+      </>
+    )
+  },
+  solution({ data }) {
+    const { stueckzahl, fixkostenCent, stueckkostenCent } = data
+    const variabel = stueckzahl * stueckkostenCent
+    return (
+      <>
+        <p>Multipliziere die Stückzahl mit den variablen Kosten pro Stück.</p>
+        <BlockMath
+          math={`${stueckzahl}\\cdot${geldFormel(stueckkostenCent)}=${geldFormel(variabel)}`}
+        />
+        <p>Addiere die Fixkosten.</p>
+        <BlockMath
+          math={`${geldFormel(fixkostenCent)}+${geldFormel(variabel)}=\\boxed{${geldFormel(fixkostenCent + variabel)}}`}
+        />
+      </>
+    )
+  },
+}

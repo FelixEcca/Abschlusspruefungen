@@ -1707,10 +1707,12 @@ export const navigationData: { [key: number]: Navigation } = {
         title: 'Grundlagen',
         headerColor: 'medium',
         twColor: 'bg-fuchsia-500',
-        skillGroups: [{
+        skillGroups: [
+          {
             name: 'Längenteilung',
             skillExercises: [{ id: 19500 }],
-          },],
+          },
+        ],
       },
     ],
     mapHeight: 0,
@@ -2018,17 +2020,41 @@ export const navigationData: { [key: number]: Navigation } = {
         headerColor: 'medium',
         twColor: 'bg-fuchsia-500',
         skillGroups: [
-          { name: 'Steigung am Graphen erkennen', skillExercises: [{ id: 20012 }] },
-          { name: 'Hoch-, Tief- und Wendepunkte erkennen', skillExercises: [{ id: 20013 }] },
-          { name: 'Graph und Ableitungsgraph zuordnen', skillExercises: [{ id: 20014 }] },
+          {
+            name: 'Steigung am Graphen erkennen',
+            skillExercises: [{ id: 20012 }],
+          },
+          {
+            name: 'Hoch-, Tief- und Wendepunkte erkennen',
+            skillExercises: [{ id: 20013 }],
+          },
+          {
+            name: 'Graph und Ableitungsgraph zuordnen',
+            skillExercises: [{ id: 20014 }],
+          },
           { name: 'Grundfunktionen ableiten', skillExercises: [{ id: 20015 }] },
           { name: 'Potenzen ableiten', skillExercises: [{ id: 20016 }] },
-          { name: 'Ableiten mit konstanten Faktoren', skillExercises: [{ id: 20017 }] },
-          { name: 'Summen und Differenzen ableiten', skillExercises: [{ id: 20018 }] },
-          { name: 'Geraden und Konstanten ableiten', skillExercises: [{ id: 20019 }] },
+          {
+            name: 'Ableiten mit konstanten Faktoren',
+            skillExercises: [{ id: 20017 }],
+          },
+          {
+            name: 'Summen und Differenzen ableiten',
+            skillExercises: [{ id: 20018 }],
+          },
+          {
+            name: 'Geraden und Konstanten ableiten',
+            skillExercises: [{ id: 20019 }],
+          },
           { name: 'Produkte ableiten', skillExercises: [{ id: 20020 }] },
-          { name: 'Innere, äußere und verkettete Funktionen', skillExercises: [{ id: 20021 }] },
-          { name: 'Verkettete Funktionen ableiten', skillExercises: [{ id: 20022 }] },
+          {
+            name: 'Innere, äußere und verkettete Funktionen',
+            skillExercises: [{ id: 20021 }],
+          },
+          {
+            name: 'Verkettete Funktionen ableiten',
+            skillExercises: [{ id: 20022 }],
+          },
         ],
       },
     ],
@@ -3144,6 +3170,26 @@ export const navigationData: { [key: number]: Navigation } = {
         headerColor: 'medium',
         twColor: 'bg-fuchsia-500',
         skillGroups: [],
+      },
+    ],
+    mapHeight: 0,
+    breakPoints: [0, 0],
+    path: [],
+  },
+  29: {
+    longTitle: 'Vorbereitungskurs Techniker - Mathematik',
+    shortTitle: 'Techniker-Vorkurs - Mathe',
+    topics: [
+      {
+        title: 'Rechengrundlagen',
+        headerColor: 'medium',
+        twColor: 'bg-fuchsia-500',
+        skillGroups: [
+          {
+            name: 'Gleichungen lösen',
+            skillExercises: [{ id: 27000 }],
+          },
+        ],
       },
     ],
     mapHeight: 0,

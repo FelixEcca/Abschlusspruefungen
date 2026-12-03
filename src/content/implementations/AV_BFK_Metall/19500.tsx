@@ -1,145 +1,80 @@
-import { buildStudioExercise } from '@/studio/exercise'
-import type { StudioDraft } from '@/studio/draft'
+import type { Exercise } from '@/data/types'
+import { pp } from '@/helper/pretty-print'
+import { BlockMath, InlineMath } from 'react-katex'
 
-const draft: StudioDraft = {
-  "title": "Teilen von Längen",
-  "duration": 10,
-  "partPoints": [
-    2
-  ],
-  "variants": [
-    {
-      "intro": {
-        "markdown": "**Merksatz:** Für jedes Teilstück wird die Sägeschnittbreite mitgerechnet. Teile die Gesamtlänge durch Teilstücklänge plus Sägeschnittbreite. Die ganze Zahl gibt die Teilstückzahl an. Der Rest ist die Reststücklänge.",
-        "diagram": null
-      },
-      "parts": [
-        {
-          "question": {
-            "markdown": "Eine Rundstahlstange ist $3000\\,\\mathrm{mm}$ lang. Ein Teilstück soll $148\\,\\mathrm{mm}$ lang sein. Die Sägeschnittbreite beträgt $2\\,\\mathrm{mm}$. Berechnen Sie die Teilstückzahl $z$ und die Reststücklänge $l_t$.",
-            "diagram": null
-          },
-          "solution": {
-            "markdown": "Pro Teilstück werden $148\\,\\mathrm{mm}+2\\,\\mathrm{mm}=150\\,\\mathrm{mm}$ benötigt.\n\n$$z=3000:150=20$$\n\n$$l_t=3000-20\\cdot150=0\\,\\mathrm{mm}$$\n\nEs entstehen **20 Teilstücke**. Die Reststücklänge beträgt **$0\\,\\mathrm{mm}$**.",
-            "diagram": null
-          }
-        }
-      ]
-    },
-    {
-      "intro": {
-        "markdown": "**Merksatz:** Für jedes Teilstück wird die Sägeschnittbreite mitgerechnet. Teile die Gesamtlänge durch Teilstücklänge plus Sägeschnittbreite. Die ganze Zahl gibt die Teilstückzahl an. Der Rest ist die Reststücklänge.",
-        "diagram": null
-      },
-      "parts": [
-        {
-          "question": {
-            "markdown": "Eine Rundstahlstange ist $2500\\,\\mathrm{mm}$ lang. Ein Teilstück soll $120\\,\\mathrm{mm}$ lang sein. Die Sägeschnittbreite beträgt $3\\,\\mathrm{mm}$. Berechnen Sie die Teilstückzahl $z$ und die Reststücklänge $l_t$.",
-            "diagram": null
-          },
-          "solution": {
-            "markdown": "Pro Teilstück werden $120\\,\\mathrm{mm}+3\\,\\mathrm{mm}=123\\,\\mathrm{mm}$ benötigt.\n\n$$z=\\lfloor2500:123\\rfloor=20$$\n\n$$l_t=2500-20\\cdot123=40\\,\\mathrm{mm}$$\n\nEs entstehen **20 Teilstücke**. Die Reststücklänge beträgt **$40\\,\\mathrm{mm}$**.",
-            "diagram": null
-          }
-        }
-      ]
-    },
-    {
-      "intro": {
-        "markdown": "**Merksatz:** Für jedes Teilstück wird die Sägeschnittbreite mitgerechnet. Teile die Gesamtlänge durch Teilstücklänge plus Sägeschnittbreite. Die ganze Zahl gibt die Teilstückzahl an. Der Rest ist die Reststücklänge.",
-        "diagram": null
-      },
-      "parts": [
-        {
-          "question": {
-            "markdown": "Eine Rundstahlstange ist $1800\\,\\mathrm{mm}$ lang. Ein Teilstück soll $85\\,\\mathrm{mm}$ lang sein. Die Sägeschnittbreite beträgt $2\\,\\mathrm{mm}$. Berechnen Sie die Teilstückzahl $z$ und die Reststücklänge $l_t$.",
-            "diagram": null
-          },
-          "solution": {
-            "markdown": "Pro Teilstück werden $85\\,\\mathrm{mm}+2\\,\\mathrm{mm}=87\\,\\mathrm{mm}$ benötigt.\n\n$$z=\\lfloor1800:87\\rfloor=20$$\n\n$$l_t=1800-20\\cdot87=60\\,\\mathrm{mm}$$\n\nEs entstehen **20 Teilstücke**. Die Reststücklänge beträgt **$60\\,\\mathrm{mm}$**.",
-            "diagram": null
-          }
-        }
-      ]
-    },
-    {
-      "intro": {
-        "markdown": "**Merksatz:** Für jedes Teilstück wird die Sägeschnittbreite mitgerechnet. Teile die Gesamtlänge durch Teilstücklänge plus Sägeschnittbreite. Die ganze Zahl gibt die Teilstückzahl an. Der Rest ist die Reststücklänge.",
-        "diagram": null
-      },
-      "parts": [
-        {
-          "question": {
-            "markdown": "Eine Rundstahlstange ist $2400\\,\\mathrm{mm}$ lang. Ein Teilstück soll $155\\,\\mathrm{mm}$ lang sein. Die Sägeschnittbreite beträgt $2\\,\\mathrm{mm}$. Berechnen Sie die Teilstückzahl $z$ und die Reststücklänge $l_t$.",
-            "diagram": null
-          },
-          "solution": {
-            "markdown": "Pro Teilstück werden $155\\,\\mathrm{mm}+2\\,\\mathrm{mm}=157\\,\\mathrm{mm}$ benötigt.\n\n$$z=\\lfloor2400:157\\rfloor=15$$\n\n$$l_t=2400-15\\cdot157=45\\,\\mathrm{mm}$$\n\nEs entstehen **15 Teilstücke**. Die Reststücklänge beträgt **$45\\,\\mathrm{mm}$**.",
-            "diagram": null
-          }
-        }
-      ]
-    },
-    {
-      "intro": {
-        "markdown": "**Merksatz:** Für jedes Teilstück wird die Sägeschnittbreite mitgerechnet. Teile die Gesamtlänge durch Teilstücklänge plus Sägeschnittbreite. Die ganze Zahl gibt die Teilstückzahl an. Der Rest ist die Reststücklänge.",
-        "diagram": null
-      },
-      "parts": [
-        {
-          "question": {
-            "markdown": "Eine Rundstahlstange ist $3200\\,\\mathrm{mm}$ lang. Ein Teilstück soll $132\\,\\mathrm{mm}$ lang sein. Die Sägeschnittbreite beträgt $4\\,\\mathrm{mm}$. Berechnen Sie die Teilstückzahl $z$ und die Reststücklänge $l_t$.",
-            "diagram": null
-          },
-          "solution": {
-            "markdown": "Pro Teilstück werden $132\\,\\mathrm{mm}+4\\,\\mathrm{mm}=136\\,\\mathrm{mm}$ benötigt.\n\n$$z=\\lfloor3200:136\\rfloor=23$$\n\n$$l_t=3200-23\\cdot136=72\\,\\mathrm{mm}$$\n\nEs entstehen **23 Teilstücke**. Die Reststücklänge beträgt **$72\\,\\mathrm{mm}$**.",
-            "diagram": null
-          }
-        }
-      ]
-    },
-    {
-      "intro": {
-        "markdown": "**Merksatz:** Für jedes Teilstück wird die Sägeschnittbreite mitgerechnet. Teile die Gesamtlänge durch Teilstücklänge plus Sägeschnittbreite. Die ganze Zahl gibt die Teilstückzahl an. Der Rest ist die Reststücklänge.",
-        "diagram": null
-      },
-      "parts": [
-        {
-          "question": {
-            "markdown": "Eine Rundstahlstange ist $2100\\,\\mathrm{mm}$ lang. Ein Teilstück soll $98\\,\\mathrm{mm}$ lang sein. Die Sägeschnittbreite beträgt $3\\,\\mathrm{mm}$. Berechnen Sie die Teilstückzahl $z$ und die Reststücklänge $l_t$.",
-            "diagram": null
-          },
-          "solution": {
-            "markdown": "Pro Teilstück werden $98\\,\\mathrm{mm}+3\\,\\mathrm{mm}=101\\,\\mathrm{mm}$ benötigt.\n\n$$z=\\lfloor2100:101\\rfloor=20$$\n\n$$l_t=2100-20\\cdot101=80\\,\\mathrm{mm}$$\n\nEs entstehen **20 Teilstücke**. Die Reststücklänge beträgt **$80\\,\\mathrm{mm}$**.",
-            "diagram": null
-          }
-        }
-      ]
-    },
-    {
-      "intro": {
-        "markdown": "**Merksatz:** Für jedes Teilstück wird die Sägeschnittbreite mitgerechnet. Teile die Gesamtlänge durch Teilstücklänge plus Sägeschnittbreite. Die ganze Zahl gibt die Teilstückzahl an. Der Rest ist die Reststücklänge.",
-        "diagram": null
-      },
-      "parts": [
-        {
-          "question": {
-            "markdown": "Eine Rundstahlstange ist $2750\\,\\mathrm{mm}$ lang. Ein Teilstück soll $145\\,\\mathrm{mm}$ lang sein. Die Sägeschnittbreite beträgt $2\\,\\mathrm{mm}$. Berechnen Sie die Teilstückzahl $z$ und die Reststücklänge $l_t$.",
-            "diagram": null
-          },
-          "solution": {
-            "markdown": "Pro Teilstück werden $145\\,\\mathrm{mm}+2\\,\\mathrm{mm}=147\\,\\mathrm{mm}$ benötigt.\n\n$$z=\\lfloor2750:147\\rfloor=18$$\n\n$$l_t=2750-18\\cdot147=104\\,\\mathrm{mm}$$\n\nEs entstehen **18 Teilstücke**. Die Reststücklänge beträgt **$104\\,\\mathrm{mm}$**.",
-            "diagram": null
-          }
-        }
-      ]
-    }
-  ],
-  "original": null,
-  "reviewNotes": []
+interface DATA {
+  material: string
+  gesamtlaenge: number
+  teilstuecklaenge: number
+  saegeschnitt: number
 }
 
-export const exercise19500 = buildStudioExercise(draft, {
-  "source": "[Grundlagen]",
-  "useCalculator": true
-})
+const mm = (laenge: number) => `${laenge}\\,\\mathrm{mm}`
+
+export const exercise19500: Exercise<DATA> = {
+  title: 'Teilen von Längen',
+  source: '[Grundlagen]',
+  useCalculator: true,
+  duration: 10,
+  points: 2,
+  generator(rng) {
+    return {
+      material: rng.randomItemFromArray([
+        'Eine Rundstahlstange',
+        'Ein Aluminiumprofil',
+        'Ein Messingstab',
+        'Eine Vierkantstahlstange',
+      ]),
+      gesamtlaenge: rng.randomIntBetween(1800, 3200, 50),
+      teilstuecklaenge: rng.randomIntBetween(85, 155),
+      saegeschnitt: rng.randomIntBetween(2, 4),
+    }
+  },
+  task({ data }) {
+    const { material, gesamtlaenge, teilstuecklaenge, saegeschnitt } = data
+    return (
+      <>
+        <p>
+          {material} ist <InlineMath math={mm(gesamtlaenge)} /> lang. Ein
+          Teilstück soll <InlineMath math={mm(teilstuecklaenge)} /> lang sein.
+          Bei jedem Sägeschnitt gehen <InlineMath math={mm(saegeschnitt)} />{' '}
+          verloren.
+        </p>
+        <p>
+          Wie viele ganze Teilstücke kannst du absägen? Wie lang ist der Rest?
+        </p>
+      </>
+    )
+  },
+  solution({ data }) {
+    const { gesamtlaenge, teilstuecklaenge, saegeschnitt } = data
+    const bedarf = teilstuecklaenge + saegeschnitt
+    const anzahl = Math.floor(gesamtlaenge / bedarf)
+    const rest = gesamtlaenge - anzahl * bedarf
+    const quotient = pp(
+      Math.round((gesamtlaenge / bedarf) * 100) / 100,
+    ).replace(',', '{,}')
+    return (
+      <>
+        <p>
+          Rechne für jedes Teilstück die Breite eines Sägeschnitts dazu:{' '}
+          <InlineMath
+            math={`${mm(teilstuecklaenge)}+${mm(saegeschnitt)}=${mm(bedarf)}`}
+          />
+          .
+        </p>
+        <p>Teile die Gesamtlänge durch den Bedarf pro Teilstück.</p>
+        <BlockMath
+          math={`${mm(gesamtlaenge)}:${mm(bedarf)}${rest === 0 ? '=' : '\\approx'}${quotient}`}
+        />
+        <p>
+          Du kannst <strong>{anzahl} ganze Teilstücke</strong> absägen. Ziehe
+          den Bedarf für diese Teilstücke von der Gesamtlänge ab.
+        </p>
+        <BlockMath
+          math={`${mm(gesamtlaenge)}-${anzahl}\\cdot${mm(bedarf)}=${mm(rest)}`}
+        />
+      </>
+    )
+  },
+}

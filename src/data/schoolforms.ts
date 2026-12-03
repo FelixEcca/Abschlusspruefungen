@@ -81,6 +81,11 @@ const schoolformConfig: SchoolformOption[] = [
     subjects: [{ label: 'Mathematik', examId: 24 }],
   },
   {
+    name: 'Vorbereitungskurs Techniker',
+    shortName: 'Techniker',
+    subjects: [{ label: 'Mathematik', examId: 29 }],
+  },
+  {
     name: 'Berufskolleg Grafik-Design (3BKGD1)',
     shortName: '3BKGD1',
     subjects: [{ label: 'Mathematik', examId: 18 }],
@@ -110,6 +115,7 @@ const schoolformConfig: SchoolformOption[] = [
     shortName: '3BKM/R3',
     subjects: [{ label: 'Mathematik', examId: 23 }],
   },
+  
 ]
 
 export const schoolforms = schoolformConfig

@@ -623,7 +623,6 @@ import { exercise20022 } from './implementations/Mathe_TG12_gAN/20022'
 import { exercise26000 } from './implementations/Mec-E_TG13/26000'
 import { exercise26500 } from './implementations/Mec-E_TG13_Prüfungen/26500'
 
-
 import { exercise21000 } from './implementations/Mathe_TG13_gAN_Pruefungen/21000'
 import { exercise21001 } from './implementations/Mathe_TG13_gAN_Pruefungen/21001'
 import { exercise21002 } from './implementations/Mathe_TG13_gAN_Pruefungen/21002'
@@ -731,7 +730,7 @@ import { exercise22083 } from './implementations/Mathe_TG13_gAN_Training/22083'
 import { exercise22084 } from './implementations/Mathe_TG13_gAN_Training/22084'
 import { exercise12002 } from './implementations/Mathe1_3BKGD3/12002'
 import { exercise19500 } from './implementations/AV_BFK_Metall/19500'
-import { exercise27000 } from './implementations/Mathe_Meister_Training/27000'
+import { exercise27000 } from './implementations/Mathe_Vorbereitungskurs_Techniker/27000'
 
 export const exercisesData: { [key: number]: Exercise<any> } = {
   22001: exercise22001,

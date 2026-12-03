@@ -356,6 +356,141 @@ test('native JSX escapes model text and rejects invalid structures or math refer
   }
 })
 
+test('migrated training exercises generate varied inputs and render native JSX and KaTeX', () => {
+  const paths = {
+    12001: 'Mathe1_3BKGD3/12001',
+    12002: 'Mathe1_3BKGD3/12002',
+    19500: 'AV_BFK_Metall/19500',
+    27000: 'Mathe_Vorbereitungskurs_Techniker/27000',
+  }
+  const exercises = {}
+  const samples = {}
+  for (const [id, path] of Object.entries(paths)) {
+    const modulePath = `content/implementations/${path}.tsx`
+    const source = readFileSync(
+      resolve(__dirname, '../src', modulePath),
+      'utf8',
+    )
+    assert.doesNotMatch(source, /buildStudioExercise|StudioMaterial|markdown:/)
+    const exercise = load(modulePath, downloadDeps)[`exercise${id}`]
+    exercises[id] = exercise
+    const draw = i =>
+      exercise.generator(new rngModule.Rng(`exercise-${id}-${i}`))
+    samples[id] = Array.from({ length: 96 }, (_, i) => draw(i))
+    assert.deepEqual(draw(0), samples[id][0])
+    assert.ok(new Set(samples[id].map(data => JSON.stringify(data))).size > 80)
+    assert.equal(exercise.originalData, undefined)
+    for (const data of samples[id].slice(0, 4)) {
+      const tasks = exercise.tasks ?? [exercise]
+      const html = tasks.map(t => [
+        render(t.task({ data })),
+        render(t.solution({ data })),
+      ])
+      assert.ok(html.flat().every(markup => !/katex-error/.test(markup)))
+      assert.ok(html.every(([, solution]) => /class="katex"/.test(solution)))
+    }
+  }
+
+  const [kosten, deckung, laenge, technik] = [12001, 12002, 19500, 27000].map(
+    id => exercises[id],
+  )
+  assert.equal(
+    new Set(samples[12001].map(data => data.kontext.produkt)).size,
+    5,
+  )
+  const kostenFall = {
+    data: {
+      ...samples[12001][0],
+      stueckzahl: 180,
+      fixkostenCent: 4200,
+      stueckkostenCent: 135,
+    },
+  }
+  assert.match(render(kosten.task(kostenFall)), /42,00 € Fixkosten/)
+  assert.match(render(kosten.solution(kostenFall)), /285\{,\}00/)
+
+  const produktIndizes = new Set()
+  for (const data of samples[12002]) {
+    const negative = data.produkte.flatMap(({ preis, kosten }, i) =>
+      preis < kosten ? [i] : [],
+    )
+    assert.equal(negative.length, 1)
+    produktIndizes.add(negative[0])
+  }
+  assert.equal(produktIndizes.size, 3)
+  const verlustFall = {
+    data: {
+      produkte: [
+        { preis: 27, kosten: 15, menge: 180 },
+        { preis: 16, kosten: 19, menge: 300 },
+        { preis: 40, kosten: 31, menge: 90 },
+      ],
+      fixkosten: 2500,
+    },
+  }
+  assert.match(render(deckung.intro(verlustFall)), /<table>/)
+  assert.match(render(deckung.tasks[0].solution(verlustFall)), /430 € Verlust/)
+  assert.match(
+    render(deckung.tasks[1].solution(verlustFall)),
+    /<strong>Produkt B<\/strong>/,
+  )
+
+  assert.equal(new Set(samples[19500].map(data => data.material)).size, 4)
+  const saegeFall = {
+    data: {
+      ...samples[19500][0],
+      gesamtlaenge: 3000,
+      teilstuecklaenge: 148,
+      saegeschnitt: 2,
+    },
+  }
+  assert.match(render(laenge.solution(saegeFall)), /20 ganze Teilstücke/)
+  assert.ok(
+    render(laenge.solution(saegeFall)).includes(
+      String.raw`3000\,\mathrm{mm}-20\cdot150\,\mathrm{mm}=0\,\mathrm{mm}`,
+    ),
+  )
+  const restFall = {
+    data: {
+      ...saegeFall.data,
+      gesamtlaenge: 2500,
+      teilstuecklaenge: 120,
+      saegeschnitt: 3,
+    },
+  }
+  assert.ok(
+    render(laenge.solution(restFall)).includes(
+      String.raw`2500\,\mathrm{mm}-20\cdot123\,\mathrm{mm}=40\,\mathrm{mm}`,
+    ),
+  )
+
+  assert.deepEqual(
+    technik.tasks.map(t => t.points),
+    [6, 6, 12],
+  )
+  const technikFall = { data: samples[27000][0] }
+  technikFall.data.technik.welle = {
+    neuHundertstel: 1860,
+    abnahmeHundertstel: 40,
+  }
+  for (const part of technik.tasks) {
+    assert.equal(
+      (render(part.task(technikFall)).match(/<li>/g) ?? []).length,
+      6,
+    )
+    assert.equal(
+      (render(part.solution(technikFall)).match(/class="katex-display"/g) ?? [])
+        .length,
+      6,
+    )
+  }
+  assert.ok(
+    render(technik.tasks[2].solution(technikFall)).includes(
+      String.raw`d&amp;=19\,\mathrm{mm}`,
+    ),
+  )
+})
+
 test('a slope chart has arrowheads, one origin label and the same scale for x and y', () => {
   const { StudioDiagramView } = load('studio/StudioDiagramView.tsx')
   const diagram = {
