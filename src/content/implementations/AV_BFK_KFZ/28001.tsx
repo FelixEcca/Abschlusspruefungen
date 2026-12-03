@@ -23,7 +23,7 @@ function berechne(data: DATA) {
 
 export const exercise28001: Exercise<DATA> = {
   title: 'LFP1: Felgenbezeichnung entschlüsseln',
-  source: '[Rechengrundlagen]',
+  source: 'LFP1',
   useCalculator: true,
   duration: 12,
   generator(rng) {
