@@ -1,137 +1,245 @@
-import { buildStudioExercise } from '@/studio/exercise'
-import type { StudioDraft } from '@/studio/draft'
+import { ValueTable } from '@/components/exercise-view/ValueTable'
+import type { Exercise } from '@/data/types'
+import { pp } from '@/helper/pretty-print'
+import { BlockMath } from 'react-katex'
 
-const draft: StudioDraft = {
-  title: 'Entschlüsselung einer Reifenbezeichnung',
-  duration: 15,
-  partPoints: [6],
-  variants: [
-    {
-      intro: {
-        markdown: '',
-        diagram: null,
-      },
-      parts: [
-        {
-          question: {
-            markdown:
-              'Entschlüssle die Reifenbezeichnung **225 / 50 R 17 94 W**. Nutze das Tabellenbuch.\n\nGib zu jeder Angabe die Bedeutung und den Wert in der Originaleinheit an. Rechne Längen zusätzlich in Millimeter um.\n\n225:\n\n50:\n\nR:\n\n17:\n\n94:\n\nW:',
-            diagram: null,
-          },
-          solution: {
-            markdown:
-              '225: Reifenbreite: $225\\,\\mathrm{mm}$.\n\n50: Querschnittsverhältnis: $50\\,\\%$. Die Flankenhöhe beträgt $225\\,\\mathrm{mm} \\cdot 0{,}50 = 112{,}5\\,\\mathrm{mm}$.\n\nR: Radialreifen. Das ist eine Bauart und keine Länge.\n\n17: Felgendurchmesser: $17\\,\\mathrm{Zoll}$. $17 \\cdot 25{,}4\\,\\mathrm{mm} = 431{,}8\\,\\mathrm{mm}$.\n\n94: Tragfähigkeitskennzahl. Laut Tabelle entspricht sie $670\\,\\mathrm{kg}$.\n\nW: Geschwindigkeitskennzeichen. Es steht für eine zulässige Höchstgeschwindigkeit von $270\\,\\mathrm{km/h}$.\n\nR, 94 und W sind keine Längen und lassen sich nicht in Millimeter umrechnen.',
-            diagram: null,
-          },
-        },
-      ],
-    },
-    {
-      intro: {
-        markdown: '',
-        diagram: null,
-      },
-      parts: [
-        {
-          question: {
-            markdown:
-              'Entschlüssle die Reifenbezeichnung **205 / 55 R 16 91 V**. Nutze das Tabellenbuch.\n\nGib zu jeder Angabe die Bedeutung und den Wert in der Originaleinheit an. Rechne Längen zusätzlich in Millimeter um.\n\n205:\n\n55:\n\nR:\n\n16:\n\n91:\n\nV:',
-            diagram: null,
-          },
-          solution: {
-            markdown:
-              '205: Reifenbreite: $205\\,\\mathrm{mm}$.\n\n55: Querschnittsverhältnis: $55\\,\\%$. Die Flankenhöhe beträgt $205\\,\\mathrm{mm} \\cdot 0{,}55 = 112{,}75\\,\\mathrm{mm}$.\n\nR: Radialreifen. Das ist eine Bauart und keine Länge.\n\n16: Felgendurchmesser: $16\\,\\mathrm{Zoll}$. $16 \\cdot 25{,}4\\,\\mathrm{mm} = 406{,}4\\,\\mathrm{mm}$.\n\n91: Tragfähigkeitskennzahl. Laut Tabelle entspricht sie $615\\,\\mathrm{kg}$.\n\nV: Geschwindigkeitskennzeichen. Es steht für eine zulässige Höchstgeschwindigkeit von $240\\,\\mathrm{km/h}$.\n\nR, 91 und V sind keine Längen und lassen sich nicht in Millimeter umrechnen.',
-            diagram: null,
-          },
-        },
-      ],
-    },
-    {
-      intro: {
-        markdown: '',
-        diagram: null,
-      },
-      parts: [
-        {
-          question: {
-            markdown:
-              'Entschlüssle die Reifenbezeichnung **195 / 65 R 15 91 H**. Nutze das Tabellenbuch.\n\nGib zu jeder Angabe die Bedeutung und den Wert in der Originaleinheit an. Rechne Längen zusätzlich in Millimeter um.\n\n195:\n\n65:\n\nR:\n\n15:\n\n91:\n\nH:',
-            diagram: null,
-          },
-          solution: {
-            markdown:
-              '195: Reifenbreite: $195\\,\\mathrm{mm}$.\n\n65: Querschnittsverhältnis: $65\\,\\%$. Die Flankenhöhe beträgt $195\\,\\mathrm{mm} \\cdot 0{,}65 = 126{,}75\\,\\mathrm{mm}$.\n\nR: Radialreifen. Das ist eine Bauart und keine Länge.\n\n15: Felgendurchmesser: $15\\,\\mathrm{Zoll}$. $15 \\cdot 25{,}4\\,\\mathrm{mm} = 381\\,\\mathrm{mm}$.\n\n91: Tragfähigkeitskennzahl. Laut Tabelle entspricht sie $615\\,\\mathrm{kg}$.\n\nH: Geschwindigkeitskennzeichen. Es steht für eine zulässige Höchstgeschwindigkeit von $210\\,\\mathrm{km/h}$.\n\nR, 91 und H sind keine Längen und lassen sich nicht in Millimeter umrechnen.',
-            diagram: null,
-          },
-        },
-      ],
-    },
-    {
-      intro: {
-        markdown: '',
-        diagram: null,
-      },
-      parts: [
-        {
-          question: {
-            markdown:
-              'Entschlüssle die Reifenbezeichnung **215 / 60 R 16 95 V**. Nutze das Tabellenbuch.\n\nGib zu jeder Angabe die Bedeutung und den Wert in der Originaleinheit an. Rechne Längen zusätzlich in Millimeter um.\n\n215:\n\n60:\n\nR:\n\n16:\n\n95:\n\nV:',
-            diagram: null,
-          },
-          solution: {
-            markdown:
-              '215: Reifenbreite: $215\\,\\mathrm{mm}$.\n\n60: Querschnittsverhältnis: $60\\,\\%$. Die Flankenhöhe beträgt $215\\,\\mathrm{mm} \\cdot 0{,}60 = 129\\,\\mathrm{mm}$.\n\nR: Radialreifen. Das ist eine Bauart und keine Länge.\n\n16: Felgendurchmesser: $16\\,\\mathrm{Zoll}$. $16 \\cdot 25{,}4\\,\\mathrm{mm} = 406{,}4\\,\\mathrm{mm}$.\n\n95: Tragfähigkeitskennzahl. Laut Tabelle entspricht sie $690\\,\\mathrm{kg}$.\n\nV: Geschwindigkeitskennzeichen. Es steht für eine zulässige Höchstgeschwindigkeit von $240\\,\\mathrm{km/h}$.\n\nR, 95 und V sind keine Längen und lassen sich nicht in Millimeter umrechnen.',
-            diagram: null,
-          },
-        },
-      ],
-    },
-    {
-      intro: {
-        markdown: '',
-        diagram: null,
-      },
-      parts: [
-        {
-          question: {
-            markdown:
-              'Entschlüssle die Reifenbezeichnung **185 / 65 R 15 88 T**. Nutze das Tabellenbuch.\n\nGib zu jeder Angabe die Bedeutung und den Wert in der Originaleinheit an. Rechne Längen zusätzlich in Millimeter um.\n\n185:\n\n65:\n\nR:\n\n15:\n\n88:\n\nT:',
-            diagram: null,
-          },
-          solution: {
-            markdown:
-              '185: Reifenbreite: $185\\,\\mathrm{mm}$.\n\n65: Querschnittsverhältnis: $65\\,\\%$. Die Flankenhöhe beträgt $185\\,\\mathrm{mm} \\cdot 0{,}65 = 120{,}25\\,\\mathrm{mm}$.\n\nR: Radialreifen. Das ist eine Bauart und keine Länge.\n\n15: Felgendurchmesser: $15\\,\\mathrm{Zoll}$. $15 \\cdot 25{,}4\\,\\mathrm{mm} = 381\\,\\mathrm{mm}$.\n\n88: Tragfähigkeitskennzahl. Laut Tabelle entspricht sie $560\\,\\mathrm{kg}$.\n\nT: Geschwindigkeitskennzeichen. Es steht für eine zulässige Höchstgeschwindigkeit von $190\\,\\mathrm{km/h}$.\n\nR, 88 und T sind keine Längen und lassen sich nicht in Millimeter umrechnen.',
-            diagram: null,
-          },
-        },
-      ],
-    },
-    {
-      intro: {
-        markdown: '',
-        diagram: null,
-      },
-      parts: [
-        {
-          question: {
-            markdown:
-              'Entschlüssle die Reifenbezeichnung **235 / 55 R 18 100 V**. Nutze das Tabellenbuch.\n\nGib zu jeder Angabe die Bedeutung und den Wert in der Originaleinheit an. Rechne Längen zusätzlich in Millimeter um.\n\n235:\n\n55:\n\nR:\n\n18:\n\n100:\n\nV:',
-            diagram: null,
-          },
-          solution: {
-            markdown:
-              '235: Reifenbreite: $235\\,\\mathrm{mm}$.\n\n55: Querschnittsverhältnis: $55\\,\\%$. Die Flankenhöhe beträgt $235\\,\\mathrm{mm} \\cdot 0{,}55 = 129{,}25\\,\\mathrm{mm}$.\n\nR: Radialreifen. Das ist eine Bauart und keine Länge.\n\n18: Felgendurchmesser: $18\\,\\mathrm{Zoll}$. $18 \\cdot 25{,}4\\,\\mathrm{mm} = 457{,}2\\,\\mathrm{mm}$.\n\n100: Tragfähigkeitskennzahl. Laut Tabelle entspricht sie $800\\,\\mathrm{kg}$.\n\nV: Geschwindigkeitskennzeichen. Es steht für eine zulässige Höchstgeschwindigkeit von $240\\,\\mathrm{km/h}$.\n\nR, 100 und V sind keine Längen und lassen sich nicht in Millimeter umrechnen.',
-            diagram: null,
-          },
-        },
-      ],
-    },
-  ],
-  original: null,
-  reviewNotes: [],
+const traglastKg = {
+  87: 545,
+  88: 560,
+  91: 615,
+  92: 630,
+  94: 670,
+  95: 690,
+  96: 710,
+  98: 750,
+  99: 775,
+  100: 800,
+  104: 900,
 }
 
-export const exercise28000 = buildStudioExercise(draft, {
+const hoechstgeschwindigkeit = { T: 190, H: 210, V: 240, W: 270 }
+
+type Lastindex = keyof typeof traglastKg
+type Geschwindigkeitsindex = keyof typeof hoechstgeschwindigkeit
+type Betriebskennung = [lastindex: Lastindex, tempoindex: Geschwindigkeitsindex]
+
+interface DATA {
+  kontext: string
+  breite: number
+  querschnitt: number
+  felge: number
+  lastindex: Lastindex
+  tempoindex: Geschwindigkeitsindex
+}
+
+// Last- und Tempoindex nur als belegte Paare zur jeweiligen Größe ziehen.
+const reifengroessen: [
+  breite: number,
+  querschnitt: number,
+  felge: number,
+  kennungen: Betriebskennung[],
+][] = [
+  [
+    185,
+    65,
+    15,
+    [
+      [88, 'T'],
+      [88, 'H'],
+      [92, 'T'],
+      [92, 'H'],
+    ],
+  ],
+  [
+    195,
+    65,
+    15,
+    [
+      [91, 'H'],
+      [91, 'V'],
+      [95, 'T'],
+      [95, 'H'],
+    ],
+  ],
+  [
+    195,
+    55,
+    16,
+    [
+      [87, 'H'],
+      [91, 'T'],
+      [91, 'H'],
+      [91, 'V'],
+    ],
+  ],
+  [
+    205,
+    55,
+    16,
+    [
+      [91, 'V'],
+      [91, 'W'],
+      [94, 'T'],
+      [94, 'H'],
+      [94, 'W'],
+    ],
+  ],
+  [
+    205,
+    60,
+    16,
+    [
+      [92, 'H'],
+      [92, 'W'],
+      [96, 'T'],
+      [96, 'H'],
+      [96, 'V'],
+    ],
+  ],
+  [
+    215,
+    60,
+    16,
+    [
+      [95, 'H'],
+      [95, 'V'],
+      [99, 'T'],
+      [99, 'V'],
+    ],
+  ],
+  [
+    225,
+    45,
+    17,
+    [
+      [91, 'W'],
+      [94, 'T'],
+      [94, 'H'],
+      [94, 'V'],
+    ],
+  ],
+  [
+    225,
+    50,
+    17,
+    [
+      [94, 'V'],
+      [94, 'W'],
+      [98, 'T'],
+      [98, 'H'],
+      [98, 'V'],
+    ],
+  ],
+  [
+    235,
+    55,
+    18,
+    [
+      [100, 'V'],
+      [104, 'V'],
+    ],
+  ],
+]
+
+const kontexte = [
+  'Auf der Flanke eines Reifens steht:',
+  'Auf einem Werkstattauftrag steht diese Reifenbezeichnung:',
+  'Im Reifenlager ist ein Reifen so beschriftet:',
+  'Auf einem Lieferetikett steht diese Reifenbezeichnung:',
+]
+
+const zollInMm = 25.4
+const mathZahl = (zahl: number) => pp(zahl).replace(',', '{,}')
+const spalten = ['Zeichen', 'Bedeutung und Wert']
+
+function zeichen({ breite, querschnitt, felge, lastindex, tempoindex }: DATA) {
+  return [breite, querschnitt, 'R', felge, lastindex, tempoindex]
+}
+
+export const exercise28000: Exercise<DATA> = {
+  title: 'Entschlüsselung einer Reifenbezeichnung',
   source: '[Grundlagen]',
   useCalculator: true,
-})
+  duration: 15,
+  points: 6,
+  generator(rng) {
+    const [breite, querschnitt, felge, kennungen] =
+      rng.randomItemFromArray(reifengroessen)
+    const [lastindex, tempoindex] = rng.randomItemFromArray(kennungen)
+    return {
+      kontext: rng.randomItemFromArray(kontexte),
+      breite,
+      querschnitt,
+      felge,
+      lastindex,
+      tempoindex,
+    }
+  },
+  task({ data }) {
+    const { kontext, breite, querschnitt, felge, lastindex, tempoindex } = data
+    return (
+      <>
+        <p>
+          {kontext}{' '}
+          <strong>
+            {breite}/{querschnitt} R{felge} {lastindex}
+            {tempoindex}
+          </strong>
+        </p>
+        <p>
+          Erkläre jedes Zeichen. Gib den zugehörigen Wert mit Einheit an, wenn
+          es eine gibt. Nutze dein Tabellenbuch.
+        </p>
+        <p>
+          Berechne die Höhe der Reifenflanke in Millimetern. Rechne auch den
+          Nenndurchmesser der Felge von Zoll in Millimeter um.
+        </p>
+        <ValueTable
+          headers={spalten}
+          rows={zeichen(data).map(teil => [teil, ''])}
+        />
+      </>
+    )
+  },
+  solution({ data }) {
+    const { breite, querschnitt, felge, lastindex, tempoindex } = data
+    const flankeMm = (breite * querschnitt) / 100
+    const felgeMm = felge * zollInMm
+    return (
+      <>
+        <ValueTable
+          headers={spalten}
+          rows={[
+            [breite, `Reifenbreite: ${breite} mm`],
+            [
+              querschnitt,
+              `Querschnittsverhältnis: Die Flankenhöhe beträgt ${querschnitt} % der Reifenbreite.`,
+            ],
+            ['R', 'Radiale Bauart (Radialreifen)'],
+            [felge, `Felgen-Nenndurchmesser: ${felge} Zoll`],
+            [
+              lastindex,
+              `Tragfähigkeitsindex: ${traglastKg[lastindex]} kg pro Reifen (Tabellenwert)`,
+            ],
+            [
+              tempoindex,
+              `Geschwindigkeitsindex: bis ${hoechstgeschwindigkeit[tempoindex]} km/h (Tabellenwert)`,
+            ],
+          ]}
+        />
+        <p>
+          <strong>Höhe der Reifenflanke</strong>
+        </p>
+        <BlockMath
+          math={String.raw`${breite}\,\mathrm{mm}\cdot\frac{${querschnitt}}{100}=${mathZahl(flankeMm)}\,\mathrm{mm}`}
+        />
+        <p>
+          <strong>Felgen-Nenndurchmesser</strong>
+        </p>
+        <BlockMath
+          math={String.raw`${felge}\,\mathrm{Zoll}\cdot${mathZahl(zollInMm)}\,\frac{\mathrm{mm}}{\mathrm{Zoll}}=${mathZahl(felgeMm)}\,\mathrm{mm}`}
+        />
+      </>
+    )
+  },
+}
