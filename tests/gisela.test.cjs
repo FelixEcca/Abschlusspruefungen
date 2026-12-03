@@ -530,6 +530,13 @@ describe('Avatar and exercise integration', { concurrency: false }, () => {
   const { GiselaAvatar } = load('components/gisela/GiselaAvatar.tsx', {
     'react/jsx-runtime': require('react/jsx-runtime'),
   })
+  const chrome = load('components/exercise-view/ExerciseChrome.tsx', {
+    'react/jsx-runtime': require('react/jsx-runtime'),
+    '@fortawesome/free-solid-svg-icons': require('@fortawesome/free-solid-svg-icons'),
+    '@/helper/prose-wrapper': { proseWrapper: node => node },
+    '../ui/FaIcon': { FaIcon: () => null },
+    './presentation': load('components/exercise-view/presentation.ts'),
+  })
 
   test('Gisela avatars have stable square dimensions and accessible or decorative labels', () => {
     for (const [expression, asset, label] of [
@@ -587,6 +594,7 @@ describe('Avatar and exercise integration', { concurrency: false }, () => {
           faPen: {},
         },
         './SolutionOverlay': { SolutionOverlay: () => null },
+        './ExerciseChrome': chrome,
         './ChatOverlay': { ChatOverlay: () => null },
         './ScribbleOverlay': { ScribbleOverlay: () => null },
         '@/components/onboarding/TutorialProvider': {
@@ -672,7 +680,10 @@ describe('Avatar and exercise integration', { concurrency: false }, () => {
           },
         },
         '@ionic/react': {},
-        '@/helper/count-letter': { countLetter: (_letter, i) => ['a', 'b'][i] },
+        './ExerciseChrome': chrome,
+        './exercise-pages': load('components/exercise-view/exercise-pages.ts', {
+          '@/helper/count-letter': load('helper/count-letter.ts'),
+        }),
         '@/helper/ai-worksheet-generator': { AiWorksheetGenerator: () => null },
         '@/components/gisela/GiselaAvatar': { GiselaAvatar },
       },

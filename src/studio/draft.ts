@@ -1,6 +1,7 @@
 export const MAX_PARTS = 12
 export const MAX_ATTACHMENTS = 4
 export const MAX_ATTACHMENT_BYTES = 3_500_000
+export const MAX_STUDIO_ID_LENGTH = String(Number.MAX_SAFE_INTEGER).length
 export const uploadTypes = [
   'application/pdf',
   'image/png',
@@ -56,6 +57,22 @@ export interface StudioDraft {
   variants: StudioVariant[]
   original: StudioVariant | null
   reviewNotes: string[]
+}
+
+function isStudioId(value: number) {
+  return Number.isSafeInteger(value) && value > 0
+}
+
+export function parseStudioId(value: unknown): number | null {
+  if (
+    typeof value !== 'string' ||
+    value.length > MAX_STUDIO_ID_LENGTH ||
+    !/^[1-9][0-9]*$/.test(value)
+  )
+    return null
+
+  const id = Number(value)
+  return isStudioId(id) ? id : null
 }
 
 export function studioSource(brief: StudioBrief, subject: string) {
@@ -296,25 +313,31 @@ export function isStudioDraft(
 }
 
 export function exportStudioTsx(
+  id: number,
   draft: StudioDraft,
   brief: StudioBrief,
   source: string,
 ) {
+  if (!isStudioId(id)) throw new Error('Ungültige Aufgaben-ID')
+
   const literal = (value: unknown) =>
     JSON.stringify(value, null, 2)
       .replace(/\u2028/g, '\\u2028')
       .replace(/\u2029/g, '\\u2029')
   // Only JSON values enter the source. Provider output is never interpreted as code.
-  return [
-    "import { buildStudioExercise } from '@/studio/exercise'",
-    "import type { StudioDraft } from '@/studio/draft'",
-    '',
-    `const draft: StudioDraft = ${literal({ ...draft, reviewNotes: [] })}`,
-    '',
-    `export const exercise = buildStudioExercise(draft, ${literal({
-      source,
-      useCalculator: brief.useCalculator,
-    })})`,
-    '',
-  ].join('\n')
+  return {
+    filename: `${id}.tsx`,
+    source: [
+      "import { buildStudioExercise } from '@/studio/exercise'",
+      "import type { StudioDraft } from '@/studio/draft'",
+      '',
+      `const draft: StudioDraft = ${literal({ ...draft, reviewNotes: [] })}`,
+      '',
+      `export const exercise${id} = buildStudioExercise(draft, ${literal({
+        source,
+        useCalculator: brief.useCalculator,
+      })})`,
+      '',
+    ].join('\n'),
+  }
 }

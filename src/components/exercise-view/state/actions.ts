@@ -6,6 +6,7 @@ import { isDeepEqual } from '@/helper/is-deep-equal'
 import { ExerciseViewStore } from './exercise-view-store'
 import { SkillExercise, SkillExercisePage } from '@/data/types'
 import { countLetter } from '@/helper/count-letter'
+import { defaultExercisePages } from '../exercise-pages'
 import {
   PlayerProfileStore,
   updatePlayerProfileStore,
@@ -19,17 +20,7 @@ export function setupExercise(
   useStartData?: boolean,
 ) {
   const content = exercisesData[id]
-  if (!pages && 'tasks' in content) {
-    // ensure that pages are populated
-    pages = content.tasks.map((task, index) => {
-      return {
-        index: countLetter('a', index),
-      }
-    })
-  }
-  if (!pages) {
-    pages = [{ index: 'single' }]
-  }
+  const exercisePages = pages ?? defaultExercisePages(content)
   ExerciseViewStore.update(s => {
     s.id = id
     s.seed = generateSeed()
@@ -42,12 +33,8 @@ export function setupExercise(
     if (useStartData && content.learningPathData) {
       s.data = content.learningPathData
     }
-    s.pages = pages
-    s.navIndicatorLength = pages
-      ? pages.length
-      : 'tasks' in content
-        ? content.tasks.length
-        : 0
+    s.pages = exercisePages
+    s.navIndicatorLength = exercisePages.length
     s.navIndicatorPosition = 0
     s.navIndicatorExternalUpdate = 0
   })

@@ -1,18 +1,13 @@
 // src/components/exercise-view/ExerciseViewHeader.tsx
 import { exercisesData } from '@/content/exercises'
 import { ExerciseViewStore } from './state/exercise-view-store'
-import {
-  faArrowLeft,
-  faMedal,
-  faWandMagicSparkles,
-} from '@fortawesome/free-solid-svg-icons'
-import { FaIcon } from '@/components/ui/FaIcon'
 import { useHistory } from 'react-router'
 import { reseed } from './state/actions'
 import { useProgress } from '../../../store/progress-store'
 import { ExerciseMarkMenu } from './ExerciseMarkMenu'
 import { useTutorial } from '@/components/onboarding/TutorialProvider'
-import { exerciseRepeatClass, exerciseTitleClass } from './presentation'
+import { exerciseTitleClass } from './presentation'
+import { ExerciseHeading, ExerciseVariantControls } from './ExerciseChrome'
 
 export function ExerciseViewHeader() {
   const { notifyTutorial } = useTutorial()
@@ -60,79 +55,43 @@ export function ExerciseViewHeader() {
 
   return (
     <>
-      <div className={headerBoxCls} onClick={handleBack}>
-        <div className="flex items-center justify-between">
-          <button
-            data-tutorial="exercise-back"
-            aria-label="Zurück zur Übersicht"
-            className="inline-flex min-w-0 flex-1 items-center gap-2 overflow-hidden whitespace-nowrap text-ellipsis"
-          >
-            <FaIcon icon={faArrowLeft} />
-            <span className="min-w-0 truncate text-left">
-              {skill ? (
-                <>
-                  <b>{skill}</b>{' '}
-                  {toHome ? null : (
-                    <>
-                      {content.source}: {content.title}
-                    </>
-                  )}
-                </>
-              ) : (
-                <>
-                  {content.source}: {content.title}
-                </>
-              )}
-            </span>
-          </button>
-        </div>
-      </div>
-
-      <div className="text-left mt-2">
-        <button
-          className={exerciseRepeatClass}
-          onClick={() => {
-            ExerciseViewStore.update(s => {
-              if (content.originalData) {
-                if (context) {
-                  s.dataPerExercise[context] = content.originalData
-                } else {
-                  s.data = content.originalData
-                }
+      <ExerciseHeading boxClass={headerBoxCls} onBack={handleBack}>
+        {skill && (
+          <>
+            <b>{skill}</b>{' '}
+          </>
+        )}
+        {(!skill || !toHome) && (
+          <>
+            {content.source}: {content.title}
+          </>
+        )}
+      </ExerciseHeading>
+      <ExerciseVariantControls
+        onOriginal={() => {
+          ExerciseViewStore.update(s => {
+            if (content.originalData) {
+              if (context) {
+                s.dataPerExercise[context] = content.originalData
+              } else {
+                s.data = content.originalData
               }
-              s.chatOverlay = null
-            })
-          }}
-        >
-          <FaIcon
-            icon={faMedal}
-            className="transition-transform duration-150 group-active:scale-125 motion-reduce:transform-none"
-          />{' '}
-          Original
-        </button>
-
-        <button
-          className={exerciseRepeatClass}
-          onClick={() => {
-            reseed()
-            notifyTutorial('repeat')
-            ExerciseViewStore.update(s => {
-              s.chatOverlay = null
-            })
-          }}
-          data-tutorial="exercise-repeat"
-        >
-          <FaIcon
-            icon={faWandMagicSparkles}
-            className="transition-transform duration-150 group-active:rotate-12 group-active:scale-110 motion-reduce:transform-none"
-          />{' '}
-          Nochmal
-        </button>
-
+            }
+            s.chatOverlay = null
+          })
+        }}
+        onRepeat={() => {
+          reseed()
+          notifyTutorial('repeat')
+          ExerciseViewStore.update(s => {
+            s.chatOverlay = null
+          })
+        }}
+      >
         <div className="ml-3 inline-block align-top">
           <ExerciseMarkMenu exerciseId={activeExerciseId} />
         </div>
-      </div>
+      </ExerciseVariantControls>
     </>
   )
 }

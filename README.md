@@ -63,15 +63,16 @@ Cache-Abschnitt markiert. Er wird weiterhin übertragen, bei einem Treffer
 aber als günstigerer Cache-Input abgerechnet. Eingaben aus der Maske und
 Anhänge liegen außerhalb dieses Cache-Abschnitts.
 
-Vorschau und Export nutzen dieselbe Aufgabenlogik. »Nochmal« wählt aus vier bis
-acht erstellten Varianten. Formeln, Tabellen und kartesische Diagramme
+Die Vorschau verwendet die Aufgabenkarten und die Lösungsdarstellung der
+Lern-App. Vorschau und Export nutzen dieselbe Aufgabenlogik. »Nochmal« wählt
+aus vier bis acht erstellten Varianten. Formeln, Tabellen und kartesische Diagramme
 (Linien, Punkte, einfache Balken) werden dargestellt; komplexe Grafiken
 müssen nachbearbeitet werden. Prüfungsdaten und Lösungen sind fachlich mit
 der Vorlage abzugleichen. Fehlen Originaldaten im Entwurf, ist der Export
 für die Prüfungsaufgabe gesperrt.
 
-Der Download erstellt eine einzelne `.tsx`-Datei für dieses Repository mit
-dem benannten Export `exercise`. Bei der Übernahme eine freie ID vergeben,
-die Datei umbenennen und erst nach Fachprüfung in `src/content/exercises.tsx`
-und `src/content/navigations.tsx` beziehungsweise der passenden Prüfungsübersicht
-eintragen. Das Studio veröffentlicht keine Aufgaben.
+Vor der Erstellung eine freie, fortlaufende Aufgaben-ID eingeben. Der Download
+verwendet sie für Dateiname und Export, z. B. `17000.tsx` und `exercise17000`.
+Die Datei erst nach Fachprüfung in `src/content/exercises.tsx` und
+`src/content/navigations.tsx` beziehungsweise der passenden Prüfungsübersicht
+eintragen. Das Studio vergibt keine IDs automatisch und veröffentlicht keine Aufgaben.

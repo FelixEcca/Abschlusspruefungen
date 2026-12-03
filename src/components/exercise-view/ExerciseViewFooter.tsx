@@ -1,6 +1,6 @@
 import { ExerciseViewStore } from './state/exercise-view-store'
 import { FaIcon } from '../ui/FaIcon'
-import { faQuestionCircle, faPen } from '@fortawesome/free-solid-svg-icons'
+import { faPen } from '@fortawesome/free-solid-svg-icons'
 
 import { SolutionOverlay } from './SolutionOverlay'
 import { useRef, useEffect, useState, type PointerEvent } from 'react'
@@ -8,6 +8,12 @@ import { ChatOverlay } from './ChatOverlay'
 import { ScribbleOverlay } from './ScribbleOverlay'
 import { useTutorial } from '@/components/onboarding/TutorialProvider'
 import { GiselaAvatar } from '@/components/gisela/GiselaAvatar'
+import {
+  ExerciseFooterFrame,
+  ExerciseSolutionToggle,
+  ExerciseToolBar,
+  exerciseToolClass,
+} from './ExerciseChrome'
 
 const DEFAULT_OVERLAY_HEIGHT_VH = 40
 const MIN_OVERLAY_HEIGHT_VH = 0
@@ -61,13 +67,6 @@ export function ExerciseViewFooter() {
     }
     wasResizableOverlayOpenRef.current = isResizableOverlayOpen
   }, [isResizableOverlayOpen, isChatOpen, chatOverlay])
-
-  const navigationButtonClass = (active: boolean) =>
-    `flex min-w-0 items-center justify-center gap-1.5 rounded-lg px-2 py-2.5 text-sm font-medium transition ${
-      active
-        ? 'bg-white text-blue-800 shadow-sm'
-        : 'text-slate-600 hover:bg-white/70 hover:text-slate-900'
-    }`
 
   const startResize = (event: PointerEvent<HTMLButtonElement>) => {
     event.currentTarget.setPointerCapture(event.pointerId)
@@ -131,10 +130,7 @@ export function ExerciseViewFooter() {
   }
 
   return (
-    <div className="bg-white relative pt-1">
-      {/* kleine „Kappe“ oben am Footer */}
-      <div className="absolute left-0 right-0 -top-5 h-5 rounded-tl-full rounded-tr-full bg-white rounded-footer-shadow" />
-
+    <ExerciseFooterFrame>
       {isResizableOverlayOpen && (
         <div className="absolute left-0 right-0 -top-5 z-20 flex h-8 items-center justify-center min-[1250px]:hidden">
           <button
@@ -171,43 +167,32 @@ export function ExerciseViewFooter() {
         </div>
       )}
 
-      <div className="px-3 pb-2 pt-2">
-        <nav
-          className="grid grid-cols-3 gap-1 rounded-xl bg-slate-100 p-1"
-          aria-label="Aufgabenwerkzeuge"
+      <ExerciseToolBar>
+        <button
+          type="button"
+          className={exerciseToolClass(isChatOpen)}
+          aria-pressed={isChatOpen}
+          data-tutorial="tool-chat"
+          onClick={() => toggleOverlay('chat')}
         >
-          <button
-            type="button"
-            className={navigationButtonClass(isChatOpen)}
-            aria-pressed={isChatOpen}
-            data-tutorial="tool-chat"
-            onClick={() => toggleOverlay('chat')}
-          >
-            <GiselaAvatar decorative className="h-7 w-7" />
-            <span className="truncate">Chat</span>
-          </button>
-          <button
-            type="button"
-            className={navigationButtonClass(isScribbleOpen)}
-            aria-pressed={isScribbleOpen}
-            data-tutorial="tool-scribble"
-            onClick={() => toggleOverlay('scribble')}
-          >
-            <FaIcon icon={faPen} className="shrink-0" />
-            <span className="truncate">Scribble</span>
-          </button>
-          <button
-            type="button"
-            className={navigationButtonClass(isSolutionOpen)}
-            aria-pressed={isSolutionOpen}
-            data-tutorial="tool-solution"
-            onClick={() => toggleOverlay('solution')}
-          >
-            <FaIcon icon={faQuestionCircle} className="shrink-0" />
-            <span className="truncate">Lösung</span>
-          </button>
-        </nav>
-      </div>
+          <GiselaAvatar decorative className="h-7 w-7" />
+          <span className="truncate">Chat</span>
+        </button>
+        <button
+          type="button"
+          className={exerciseToolClass(isScribbleOpen)}
+          aria-pressed={isScribbleOpen}
+          data-tutorial="tool-scribble"
+          onClick={() => toggleOverlay('scribble')}
+        >
+          <FaIcon icon={faPen} className="shrink-0" />
+          <span className="truncate">Scribble</span>
+        </button>
+        <ExerciseSolutionToggle
+          open={isSolutionOpen}
+          onClick={() => toggleOverlay('solution')}
+        />
+      </ExerciseToolBar>
 
       {/* Inline-Overlays im Footer */}
       <SolutionOverlay mobileHeightVh={mobileOverlayHeightVh} />
@@ -215,6 +200,6 @@ export function ExerciseViewFooter() {
       {chatOverlay === 'scribble' && (
         <ScribbleOverlay mobileHeightVh={mobileOverlayHeightVh} />
       )}
-    </div>
+    </ExerciseFooterFrame>
   )
 }

@@ -170,11 +170,17 @@
 }
 
 .studio .check,
+.studio .idField,
 .studio .partCount {
   display: flex;
   align-items: center;
   gap: 8px;
   min-height: 36px;
+}
+
+.studio .idField > input {
+  width: 108px;
+  margin-top: 0;
 }
 
 .studio .partCount > input {
@@ -399,34 +405,17 @@
 
 .device {
   overflow: hidden;
-  border: 1px solid #c5d8ed;
   border-radius: 8px;
   background: #d7e6f8;
-  box-shadow: 0 4px 12px #19487918;
-}
-
-.device header {
-  display: flow-root;
+  box-shadow:
+    0 0 0 1px #c5d8ed,
+    0 4px 12px #19487918;
 }
 
 .previewBody {
-  max-height: 410px;
-  min-height: 190px;
+  height: clamp(290px, 50dvh, 520px);
   overflow: auto;
-  padding-block: 9px 2px;
-  background: #dbeafe;
-  scrollbar-width: thin;
-  overflow-wrap: anywhere;
-}
-
-.device :global(.prose) {
-  min-width: 0;
-  max-width: 100%;
-}
-
-.device :global(.katex-display) {
-  overflow: auto hidden;
-  padding-bottom: 3px;
+  background: #f5f7fb;
 }
 
 @media (min-width: 640px) and (min-height: 860px) {

@@ -5,6 +5,7 @@ import {
   isStudioDraft,
   MAX_ATTACHMENTS,
   MAX_ATTACHMENT_BYTES,
+  parseStudioId,
   studioDraftSchema,
   uploadTypes,
 } from '@/studio/draft'
@@ -101,6 +102,12 @@ export async function POST(request: Request) {
       'Die Anfrage ist zu groß oder konnte nicht gelesen werden.',
       400,
     )
+  if (parseStudioId(form.get('id')) === null)
+    return jsonError(
+      'Bitte gib eine gültige Aufgaben-ID als positive ganze Zahl an.',
+      400,
+    )
+
   const attachments = form.getAll('attachments')
   if (
     attachments.length > MAX_ATTACHMENTS ||

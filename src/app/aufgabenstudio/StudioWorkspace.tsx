@@ -21,6 +21,8 @@ import {
   MAX_ATTACHMENTS,
   MAX_ATTACHMENT_BYTES,
   MAX_PARTS,
+  MAX_STUDIO_ID_LENGTH,
+  parseStudioId,
   studioSource,
   uploadTypes,
   type StudioBrief,
@@ -63,6 +65,7 @@ export function StudioWorkspace({
   configured: boolean
 }) {
   const [brief, setBrief] = useState(() => blankBrief(schools))
+  const [idText, setIdText] = useState('')
   const [year, setYear] = useState('')
   const [count, setCount] = useState('1')
   const [files, setFiles] = useState<File[]>([])
@@ -78,6 +81,7 @@ export function StudioWorkspace({
   const previewHeading = useRef<HTMLHeadingElement>(null)
   const jumpToPreview = useRef(false)
 
+  const exerciseId = parseStudioId(idText)
   const school =
     schools.find(item => item.shortName === brief.school) ?? schools[0]
   const subject =
@@ -172,6 +176,11 @@ export function StudioWorkspace({
     const revising = mode === 'revise'
     if (revising && (!preview || changed || !revision.trim())) return
     setIssueMode(mode)
+    if (exerciseId === null) {
+      setIssue('Bitte gib eine gültige Aufgaben-ID als positive ganze Zahl an.')
+      document.getElementById('studio-exercise-id')?.focus()
+      return
+    }
     if (!access.trim()) {
       setIssue('Bitte gib zuerst den Studio-Zugangscode ein.')
       document.getElementById('studio-access')?.focus()
@@ -183,6 +192,7 @@ export function StudioWorkspace({
     }
 
     const data = new FormData()
+    data.set('id', String(exerciseId))
     data.set('brief', JSON.stringify(candidate))
     if (!revising || recheckFiles || needsOriginal) {
       files.forEach(file => data.append('attachments', file))
@@ -240,26 +250,24 @@ export function StudioWorkspace({
     if (
       !preview ||
       !source ||
+      exerciseId === null ||
       (preview.brief.kind === 'exam' && !preview.draft.original)
     )
       return
-    const slug = preview.draft.title
-      .toLowerCase()
-      .replace(/ä/g, 'ae')
-      .replace(/ö/g, 'oe')
-      .replace(/ü/g, 'ue')
-      .replace(/ß/g, 'ss')
-      .replace(/[^a-z0-9]+/g, '-')
-      .replace(/^-|-$/g, '')
-      .slice(0, 65)
+    const file = exportStudioTsx(
+      exerciseId,
+      preview.draft,
+      preview.brief,
+      source,
+    )
     const url = URL.createObjectURL(
-      new Blob([exportStudioTsx(preview.draft, preview.brief, source)], {
+      new Blob([file.source], {
         type: 'text/plain;charset=utf-8',
       }),
     )
     const link = document.createElement('a')
     link.href = url
-    link.download = `${preview.demo ? 'beispiel-' : ''}${slug || 'aufgabe'}.tsx`
+    link.download = file.filename
     link.click()
     window.setTimeout(() => URL.revokeObjectURL(url), 1000)
   }
@@ -309,9 +317,26 @@ export function StudioWorkspace({
                 className={styles.section}
                 aria-labelledby="studio-details"
               >
-                <h2 id="studio-details" className={styles.sectionTitle}>
-                  Kenndaten
-                </h2>
+                <div className={styles.sectionHead}>
+                  <h2 id="studio-details" className={styles.sectionTitle}>
+                    Kenndaten
+                  </h2>
+                  <label className={styles.idField}>
+                    Aufgaben-ID
+                    <input
+                      id="studio-exercise-id"
+                      type="text"
+                      inputMode="numeric"
+                      pattern="[1-9][0-9]*"
+                      title="Positive ganze Zahl ohne führende Null"
+                      maxLength={MAX_STUDIO_ID_LENGTH}
+                      placeholder="z. B. 17000"
+                      value={idText}
+                      onChange={event => setIdText(event.target.value)}
+                      required
+                    />
+                  </label>
+                </div>
                 <div className={styles.detailsGrid}>
                   <label>
                     Klasse / Schulform
@@ -667,6 +692,11 @@ export function StudioWorkspace({
                       : `Entwurf · Version ${preview.version}`
                     : 'Noch kein Entwurf'}
                 </p>
+                {preview && exerciseId === null && (
+                  <p className="mt-0.5 text-xs text-slate-600">
+                    Aufgaben-ID für den Download eingeben.
+                  </p>
+                )}
               </div>
               {preview && (
                 <button
@@ -675,9 +705,14 @@ export function StudioWorkspace({
                   onClick={download}
                   disabled={
                     !!busy ||
+                    exerciseId === null ||
                     (preview.brief.kind === 'exam' && !preview.draft.original)
                   }
-                  title="TSX-Datei herunterladen"
+                  title={
+                    exerciseId === null
+                      ? 'Aufgaben-ID fehlt oder ist ungültig'
+                      : `${exerciseId}.tsx herunterladen`
+                  }
                   aria-label="TSX-Datei herunterladen"
                 >
                   <FaIcon icon={faDownload} />

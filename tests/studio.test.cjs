@@ -3,16 +3,23 @@ const { readFileSync } = require('node:fs')
 const { resolve } = require('node:path')
 const { test } = require('node:test')
 const ts = require('typescript')
+const { createElement, Fragment } = require('react')
+const { renderToStaticMarkup } = require('react-dom/server')
 
-function load(name, dependencies = {}) {
+function load(name, dependencies = {}, source) {
   const fileName = resolve(__dirname, '../src', name)
-  const { outputText } = ts.transpileModule(readFileSync(fileName, 'utf8'), {
-    fileName,
-    compilerOptions: {
-      module: ts.ModuleKind.CommonJS,
-      target: ts.ScriptTarget.ES2022,
+  const { outputText } = ts.transpileModule(
+    source ?? readFileSync(fileName, 'utf8'),
+    {
+      fileName,
+      compilerOptions: {
+        module: ts.ModuleKind.CommonJS,
+        target: ts.ScriptTarget.ES2022,
+        jsx: ts.JsxEmit.ReactJSX,
+        esModuleInterop: true,
+      },
     },
-  })
+  )
   const module = { exports: {} }
   new Function('module', 'exports', 'require', outputText)(
     module,
@@ -23,12 +30,129 @@ function load(name, dependencies = {}) {
 }
 
 const draftModule = load('studio/draft.ts')
-const { isStudioBrief, isStudioDraft, exportStudioTsx } = draftModule
+const { isStudioBrief, isStudioDraft, parseStudioId, exportStudioTsx } =
+  draftModule
 const { studioDemo } = load('studio/demo.ts')
 const server = load('studio/server.ts')
 const training = studioDemo('training', 'Kinematik')
 const exam = studioDemo('exam', '')
 const accessCode = 'fake-studio-code-for-tests'
+
+test('a slope chart has arrowheads, one origin label and the same scale for x and y', () => {
+  const { StudioDiagramView } = load('studio/StudioDiagramView.tsx')
+  const diagram = {
+    caption: 'Gerade g',
+    xLabel: 'x',
+    yLabel: 'y',
+    xMin: -3,
+    xMax: 5,
+    yMin: -3,
+    yMax: 6,
+    xStep: 1,
+    yStep: 1,
+    series: [
+      {
+        label: 'g',
+        kind: 'line',
+        points: [
+          { x: -2, y: -3 },
+          { x: 2.5, y: 6 },
+        ],
+      },
+    ],
+  }
+  const html = renderToStaticMarkup(
+    createElement(StudioDiagramView, { diagram }),
+  )
+  const [, x1, y1, x2, y2] = html.match(
+    /<polyline points="([\d.]+),([\d.]+) ([\d.]+),([\d.]+)"/,
+  )
+  assert.ok(Math.abs((y1 - y2) / (x2 - x1) - 2) < 1e-10)
+  assert.match(html, /m-6 -3l6 3l-6 3/)
+  assert.match(html, /m-3 6l3 -6l3 6/)
+  assert.equal((html.match(/>0<\/text>/g) ?? []).length, 1)
+  assert.doesNotMatch(html, /<li\b/)
+})
+
+test('a downloaded exercise renders the same questions, original diagram and solution as the preview', async () => {
+  const esmModules = {}
+  for (const id of [
+    'react-markdown',
+    'rehype-katex',
+    'remark-gfm',
+    'remark-math',
+  ])
+    esmModules[id] = { __esModule: true, ...(await import(id)) }
+  const material = load('studio/exercise.tsx', {
+    ...esmModules,
+    '@/helper/markdown-math': load('helper/markdown-math.ts'),
+    './StudioDiagramView': load('studio/StudioDiagramView.tsx'),
+  })
+  const pageModel = load('components/exercise-view/exercise-pages.ts', {
+    '@/helper/count-letter': load('helper/count-letter.ts'),
+  })
+  const prose = load('helper/prose-wrapper.tsx')
+  const presentation = load('components/exercise-view/presentation.ts')
+  const components = {
+    '@/helper/prose-wrapper': prose,
+    '../ui/FaIcon': { FaIcon: () => null },
+    './presentation': presentation,
+    './exercise-pages': pageModel,
+  }
+  const { ExercisePages } = load(
+    'components/exercise-view/ExercisePages.tsx',
+    components,
+  )
+  const { ExerciseSolutionPanel } = load(
+    'components/exercise-view/ExerciseChrome.tsx',
+    components,
+  )
+  const { brief, draft } = exam
+  const source = 'Prüfung 2023'
+  const preview = material.buildStudioExercise(draft, {
+    source,
+    useCalculator: brief.useCalculator,
+  })
+  const downloaded = load(
+    'studio/17000.tsx',
+    { '@/studio/exercise': material },
+    exportStudioTsx(17000, draft, brief, source).source,
+  ).exercise17000
+
+  function render(exercise) {
+    const data = exercise.originalData
+    const pages = pageModel.defaultExercisePages(exercise)
+    return renderToStaticMarkup(
+      createElement(
+        Fragment,
+        null,
+        createElement(ExercisePages, {
+          entries: pages.map(page => ({
+            key: page.index,
+            page,
+            exercise,
+            data,
+          })),
+          active: 1,
+          useCalculator: exercise.useCalculator,
+          onSelect: () => {},
+        }),
+        createElement(ExerciseSolutionPanel, {
+          solution: pageModel
+            .exercisePageTask(exercise, pages[1])
+            .solution({ data }),
+          height: '240px',
+        }),
+      ),
+    )
+  }
+  const html = render(preview)
+  assert.match(html, /Ein Modellzug/)
+  assert.match(html, /<polyline/)
+  assert.match(html, /Aufgabe b\)/)
+  assert.match(html, /class="katex"/)
+  assert.equal(render(downloaded), html)
+})
 
 function loadStudioRoute(studioSettings) {
   return load('app/api/aufgabenstudio/route.ts', {
@@ -54,12 +178,14 @@ const route = (...args) => configuredRoute(...args).POST
 
 function formRequest({
   brief = training.brief,
+  id = '17000',
   code = accessCode,
   file,
   previous,
   revision,
 } = {}) {
   const body = new FormData()
+  if (id !== null) body.set('id', id)
   body.set('brief', JSON.stringify(brief))
   if (file) body.append('attachments', file)
   if (previous) body.set('previous', JSON.stringify(previous))
@@ -102,10 +228,11 @@ test('TSX exports typed data with original and no executable model text', () => 
   const draft = structuredClone(exam.draft)
   draft.original.parts[0].question.markdown =
     'Aufgabe: `"${neverExecute()}\u2028</script>'
-  const source = exportStudioTsx(draft, exam.brief, 'Prüfung 2023')
+  const file = exportStudioTsx(17000, draft, exam.brief, 'Prüfung 2023')
+  assert.equal(file.filename, '17000.tsx')
   const ast = ts.createSourceFile(
-    'exercise.tsx',
-    source,
+    file.filename,
+    file.source,
     ts.ScriptTarget.Latest,
     true,
   )
@@ -113,13 +240,42 @@ test('TSX exports typed data with original and no executable model text', () => 
   assert.equal(ast.statements.length, 4)
   assert.equal(
     ast.statements[3].declarationList.declarations[0].name.getText(ast),
-    'exercise',
+    'exercise17000',
   )
   const dataLiteral =
     ast.statements[2].declarationList.declarations[0].initializer.getText(ast)
   const restored = JSON.parse(dataLiteral)
   assert.deepEqual(restored.original, draft.original)
   assert.deepEqual(restored.reviewNotes, [])
+})
+
+test('requires a valid ID before generating a draft or naming the exported TSX', async t => {
+  const provider = t.mock.method(globalThis, 'fetch', () =>
+    assert.fail('Unexpected provider request'),
+  )
+  const POST = route(true)
+  assert.equal(parseStudioId('17000'), 17000)
+  for (const id of [
+    null,
+    '',
+    '0',
+    '-1',
+    '017000',
+    '1e4',
+    '17000.5',
+    '17000\n',
+    '9007199254740992',
+  ]) {
+    assert.equal(parseStudioId(id), null)
+    const response = await POST(formRequest({ id }))
+    assert.equal(response.status, 400)
+    assert.match((await response.json()).error, /Aufgaben-ID/)
+  }
+  assert.equal(provider.mock.callCount(), 0)
+  assert.throws(
+    () => exportStudioTsx(17.5, training.draft, training.brief, 'Training'),
+    /Aufgaben-ID/,
+  )
 })
 
 test('unconfigured or unauthorized Studio cannot call the model', async t => {
@@ -282,6 +438,7 @@ test('passes attachments and revision to the provider and returns a validated dr
     assert.equal(payload.text.format.strict, true)
     const input = payload.input[1].content
     assert.equal(input[1].type, cases[index].input)
+    assert.equal(JSON.parse(input[0].text).id, undefined)
     assert.equal(
       JSON.parse(input[0].text).revision,
       'Vereinfache Teilaufgabe b).',
