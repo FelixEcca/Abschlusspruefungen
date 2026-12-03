@@ -2836,6 +2836,10 @@ export const navigationData: { [key: number]: Navigation } = {
             name: 'Kosten berechnen',
             skillExercises: [{ id: 12001 }],
           },
+          {
+            name: 'Deckungsbeitrag',
+            skillExercises: [{ id: 12002 }],
+          },
         ],
       },
     ],
