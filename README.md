@@ -84,3 +84,14 @@ verwendet sie für Dateiname und Export, z. B. `17000.tsx` und `exercise17000`.
 Die Datei erst nach Fachprüfung in `src/content/exercises.tsx` und
 `src/content/navigations.tsx` beziehungsweise der passenden Prüfungsübersicht
 eintragen. Das Studio vergibt keine IDs automatisch und veröffentlicht keine Aufgaben.
+
+**Outlook-Entwurf:** Optional `GISELA_STUDIO_MAIL_TO` im Vercel-Projekt bzw.
+lokal in `.env.local` auf genau eine Empfängeradresse setzen. Der Umschlag in
+der Vorschau steht dann bei exportierbaren Aufgaben zur Verfügung. Nach
+Eingabe von Name und Nachricht werden Empfänger, Nachricht und Anhang angezeigt.
+Der bestätigte Download ist eine `.eml` mit der unveränderten `.tsx` als Anhang.
+Die Datei in Outlook öffnen und dort senden. Falls Outlook den Entwurf nicht
+bearbeiten lässt, öffnet die alternative Aktion das Standard-Mailprogramm mit
+vorausgefülltem Text und lädt die `.tsx` separat zum Anhängen herunter.
+Das Studio verschickt nichts selbst und gibt die Adresse nur nach Prüfung des
+Studio-Zugangscodes aus.

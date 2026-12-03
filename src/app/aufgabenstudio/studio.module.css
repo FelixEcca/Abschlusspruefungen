@@ -349,6 +349,52 @@
   margin-bottom: 8px;
 }
 
+.mailDialog {
+  position: fixed;
+  inset: 0;
+  width: min(440px, calc(100% - 24px));
+  max-height: calc(100dvh - 24px);
+  margin: auto;
+  overflow: auto;
+  border: 1px solid #bfd0e3;
+  border-radius: 8px;
+  padding: 16px;
+  background: #fff;
+  color: #17243a;
+}
+
+.mailDialog::backdrop {
+  background: rgb(12 25 48 / 45%);
+}
+
+.mailFields {
+  display: grid;
+  gap: 12px;
+}
+
+.mailSummary {
+  display: grid;
+  grid-template-columns: minmax(0, auto) minmax(0, 1fr);
+  gap: 6px 12px;
+  font-size: 13px;
+}
+
+.mailSummary dt {
+  font-weight: 600;
+}
+
+.mailSummary dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.mailActions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
 .revision,
 .notes,
 .issue {

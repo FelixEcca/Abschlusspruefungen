@@ -1,14 +1,17 @@
 import { createHash, timingSafeEqual } from 'node:crypto'
 
+export function studioAccessCode(env = process.env) {
+  const code = env.GISELA_STUDIO_ACCESS_CODE?.trim()
+  return code && code.length >= 20 ? code : null
+}
+
 export function studioSettings(env = process.env) {
   if (env.OPENAI_API_ENABLED === 'false') return null
 
   const key = env.GISELA_STUDIO_OPENAI_KEY?.trim() || env.OPENAI_API_KEY?.trim()
-  const accessCode = env.GISELA_STUDIO_ACCESS_CODE?.trim()
+  const accessCode = studioAccessCode(env)
   const model = env.GISELA_STUDIO_MODEL?.trim() || 'gpt-6-luna'
-  return key && accessCode && accessCode.length >= 20
-    ? { key, accessCode, model }
-    : null
+  return key && accessCode ? { key, accessCode, model } : null
 }
 
 export function matchesAccessCode(supplied: string, expected: string) {

@@ -27,6 +27,8 @@ import {
   uploadTypes,
   type StudioBrief,
 } from '@/studio/draft'
+import { downloadStudioFile } from './download'
+import { StudioMailDraft } from './StudioMailDraft'
 import { StudioPreview } from './StudioPreview'
 import styles from './studio.module.css'
 
@@ -59,9 +61,11 @@ function blankBrief(schools: StudioSchool[]): StudioBrief {
 export function StudioWorkspace({
   schools,
   configured,
+  mailConfigured,
 }: {
   schools: StudioSchool[]
   configured: boolean
+  mailConfigured: boolean
 }) {
   const [brief, setBrief] = useState(() => blankBrief(schools))
   const [idText, setIdText] = useState('')
@@ -101,6 +105,7 @@ export function StudioWorkspace({
       : studioSource(preview.brief, preview.subject))
   const needsOriginal =
     preview?.brief.kind === 'exam' && !preview.draft.original
+  const canExport = !busy && exerciseId !== null && !needsOriginal
 
   function set<K extends keyof StudioBrief>(key: K, value: StudioBrief[K]) {
     setBrief(current => ({ ...current, [key]: value }))
@@ -245,30 +250,20 @@ export function StudioWorkspace({
     }
   }
 
-  function download() {
-    if (
-      !preview ||
-      !source ||
-      exerciseId === null ||
-      (preview.brief.kind === 'exam' && !preview.draft.original)
-    )
-      return
-    const file = compileStudioExercise(
+  function exerciseFile() {
+    if (!preview || !source || exerciseId === null || !canExport) return null
+    return compileStudioExercise(
       exerciseId,
       preview.draft,
       preview.brief,
       source,
     )
-    const url = URL.createObjectURL(
-      new Blob([file.source], {
-        type: 'text/plain;charset=utf-8',
-      }),
-    )
-    const link = document.createElement('a')
-    link.href = url
-    link.download = file.filename
-    link.click()
-    window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+  }
+
+  function download() {
+    const file = exerciseFile()
+    if (file)
+      downloadStudioFile(file.filename, file.source, 'text/plain;charset=utf-8')
   }
 
   return (
@@ -636,7 +631,7 @@ export function StudioWorkspace({
               </section>
 
               <div className={styles.submit}>
-                {configured ? (
+                {configured || mailConfigured ? (
                   <label>
                     Studio-Zugangscode
                     <input
@@ -698,24 +693,31 @@ export function StudioWorkspace({
                 )}
               </div>
               {preview && (
-                <button
-                  type="button"
-                  className={styles.iconButton}
-                  onClick={download}
-                  disabled={
-                    !!busy ||
-                    exerciseId === null ||
-                    (preview.brief.kind === 'exam' && !preview.draft.original)
-                  }
-                  title={
-                    exerciseId === null
-                      ? 'Aufgaben-ID fehlt oder ist ungültig'
-                      : `${exerciseId}.tsx herunterladen`
-                  }
-                  aria-label="TSX-Datei herunterladen"
-                >
-                  <FaIcon icon={faDownload} />
-                </button>
+                <div className="flex shrink-0 gap-2">
+                  {mailConfigured && (
+                    <StudioMailDraft
+                      access={access}
+                      disabled={!canExport}
+                      title={preview.draft.title}
+                      exerciseFile={exerciseFile}
+                      announce={setAnnouncement}
+                    />
+                  )}
+                  <button
+                    type="button"
+                    className={styles.iconButton}
+                    onClick={download}
+                    disabled={!canExport}
+                    title={
+                      exerciseId === null
+                        ? 'Aufgaben-ID fehlt oder ist ungültig'
+                        : `${exerciseId}.tsx herunterladen`
+                    }
+                    aria-label="TSX-Datei herunterladen"
+                  >
+                    <FaIcon icon={faDownload} />
+                  </button>
+                </div>
               )}
             </div>
             {preview && source ? (
