@@ -63,13 +63,19 @@ Cache-Abschnitt markiert. Er wird weiterhin übertragen, bei einem Treffer
 aber als günstigerer Cache-Input abgerechnet. Eingaben aus der Maske und
 Anhänge liegen außerhalb dieses Cache-Abschnitts.
 
-Die Vorschau verwendet die Aufgabenkarten und die Lösungsdarstellung der
-Lern-App. Vorschau und Export nutzen dieselbe Aufgabenlogik. »Nochmal« wählt
-aus vier bis acht erstellten Varianten. Formeln, Tabellen und kartesische Diagramme
-(Linien, Punkte, einfache Balken) werden dargestellt; komplexe Grafiken
-müssen nachbearbeitet werden. Prüfungsdaten und Lösungen sind fachlich mit
-der Vorlage abzugleichen. Fehlen Originaldaten im Entwurf, ist der Export
-für die Prüfungsaufgabe gesperrt.
+Die KI liefert einen Entwurf aus Zufallsparametern, Rechenschritten,
+Bedingungen und gemeinsamen Vorlagen, keine fertige Variantenliste.
+»Nochmal« zieht neue Parameter. Tabelle, Diagramm und Rechenweg entstehen
+aus derselben Belegung. Das Studio prüft vorab, ob ausreichend viele
+unterschiedliche, gültige Aufgaben entstehen. Die Vorschau verwendet die
+Aufgabenkarten und die Lösungsdarstellung der Lern-App.
+
+Der Export enthält ein typisiertes `DATA`, `generator(rng)`, gegebenenfalls
+`constraint` und `originalData` sowie die Aufgaben- und Lösungsfunktionen.
+Formeln, Tabellen und kartesische Diagramme (Linien, Punkte, einfache Balken)
+werden unterstützt; komplexe Grafiken müssen nachbearbeitet werden.
+Prüfungsdaten und Lösungen fachlich mit der Vorlage abgleichen. Fehlen
+Originaldaten im Entwurf, bleibt der Export für die Prüfungsaufgabe gesperrt.
 
 Vor der Erstellung eine freie, fortlaufende Aufgaben-ID eingeben. Der Download
 verwendet sie für Dateiname und Export, z. B. `17000.tsx` und `exercise17000`.

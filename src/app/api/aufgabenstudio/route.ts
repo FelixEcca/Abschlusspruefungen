@@ -2,13 +2,17 @@ import { NextResponse } from 'next/server'
 import { getStudioSubject } from '@/studio/catalog'
 import {
   isStudioBrief,
-  isStudioDraft,
   MAX_ATTACHMENTS,
   MAX_ATTACHMENT_BYTES,
   parseStudioId,
-  studioDraftSchema,
   uploadTypes,
 } from '@/studio/draft'
+import { Rng } from '@/helper/rng'
+import {
+  isStudioPlan,
+  studioPlanSchema,
+  validateStudioGeneration,
+} from '@/studio/parametric'
 import {
   matchesAccessCode,
   studioInstructions,
@@ -167,7 +171,7 @@ export async function POST(request: Request) {
       400,
     )
   }
-  if (revision !== null && !isStudioDraft(previous, brief)) {
+  if (revision !== null && !isStudioPlan(previous, brief)) {
     return jsonError(
       'Der vorige Entwurf passt nicht zur Aufgabe. Erstelle einen neuen Entwurf.',
       400,
@@ -250,9 +254,9 @@ export async function POST(request: Request) {
         text: {
           format: {
             type: 'json_schema',
-            name: 'gisela_studio_draft',
+            name: 'gisela_studio_parametric_plan',
             strict: true,
-            schema: studioDraftSchema,
+            schema: studioPlanSchema,
           },
         },
       }),
@@ -312,12 +316,17 @@ export async function POST(request: Request) {
     } catch {
       draft = null
     }
-    if (!isStudioDraft(draft, brief)) {
+    if (!isStudioPlan(draft, brief)) {
       return jsonError(
-        'Der Entwurf enthält fehlende, doppelte oder unpassende Varianten. Versuche es erneut oder präzisiere die Eingaben.',
+        'Der Entwurf enthält unvollständige Parameter oder nicht ausführbare Rechenregeln. Versuche es erneut oder präzisiere die Eingaben.',
         422,
       )
     }
+    const generationIssue = validateStudioGeneration(
+      draft,
+      new Rng('studio-validation'),
+    )
+    if (generationIssue) return jsonError(generationIssue, 422)
     return NextResponse.json({ draft })
   } catch {
     if (signal.aborted) return timeoutResponse()

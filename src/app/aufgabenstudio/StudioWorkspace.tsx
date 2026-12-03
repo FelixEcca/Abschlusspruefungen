@@ -14,10 +14,10 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { GiselaAvatar } from '@/components/gisela/GiselaAvatar'
 import { FaIcon } from '@/components/ui/FaIcon'
 import type { StudioSchool } from '@/studio/catalog'
-import { studioDemo } from '@/studio/demo'
+import { parametricStudioDemo } from '@/studio/parametric-demo'
+import { compileStudioExercise } from '@/studio/compile-exercise'
+import { isStudioPlan, type StudioPlan } from '@/studio/parametric'
 import {
-  exportStudioTsx,
-  isStudioDraft,
   MAX_ATTACHMENTS,
   MAX_ATTACHMENT_BYTES,
   MAX_PARTS,
@@ -26,14 +26,13 @@ import {
   studioSource,
   uploadTypes,
   type StudioBrief,
-  type StudioDraft,
 } from '@/studio/draft'
 import { StudioPreview } from './StudioPreview'
 import styles from './studio.module.css'
 
 type PreviewEntry = {
   brief: StudioBrief
-  draft: StudioDraft
+  draft: StudioPlan
   files: File[]
   subject: string
   version: number
@@ -146,7 +145,7 @@ export function StudioWorkspace({
         .find(item => item.shortName === 'TG11')
         ?.subjects.find(item => item.examId === 4)
         ?.topics.find(item => /kinematik|bewegung/i.test(item)) ?? ''
-    const example = studioDemo(brief.kind, topic)
+    const example = parametricStudioDemo(brief.kind, topic)
     const empty: File[] = []
     setBrief(example.brief)
     setCount(String(example.brief.parts.length))
@@ -217,7 +216,7 @@ export function StudioWorkspace({
       const result = await response.json()
       if (!response.ok)
         throw new Error(result.error ?? 'Die Anfrage ist fehlgeschlagen.')
-      if (!isStudioDraft(result.draft, candidate))
+      if (!isStudioPlan(result.draft, candidate))
         throw new Error('Die Vorschau hat keinen gültigen Entwurf erhalten.')
       jumpToPreview.current = !revising
       setPreview(current => ({
@@ -254,7 +253,7 @@ export function StudioWorkspace({
       (preview.brief.kind === 'exam' && !preview.draft.original)
     )
       return
-    const file = exportStudioTsx(
+    const file = compileStudioExercise(
       exerciseId,
       preview.draft,
       preview.brief,

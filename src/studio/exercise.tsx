@@ -52,7 +52,7 @@ export function buildStudioExercise(
   }
 }
 
-function StudioMaterial({ content }: { content: StudioContent }) {
+export function StudioMaterial({ content }: { content: StudioContent }) {
   return (
     <>
       {!!content.markdown && (

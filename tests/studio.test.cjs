@@ -34,9 +34,205 @@ const { isStudioBrief, isStudioDraft, parseStudioId, exportStudioTsx } =
   draftModule
 const { studioDemo } = load('studio/demo.ts')
 const server = load('studio/server.ts')
+const rngModule = load('helper/rng.ts')
+const operations = load('studio/operations.ts', {
+  '@/helper/round-to-digits': load('helper/round-to-digits.tsx'),
+})
+const parametric = load('studio/parametric.ts', {
+  './draft': draftModule,
+  './operations': operations,
+})
+const { compileStudioExercise } = load('studio/compile-exercise.ts', {
+  './parametric': parametric,
+  './operations': operations,
+})
+const { parametricStudioDemo } = load('studio/parametric-demo.ts')
+const trainingPlan = parametricStudioDemo('training', 'Kinematik')
+const examPlan = parametricStudioDemo('exam', '')
 const training = studioDemo('training', 'Kinematik')
 const exam = studioDemo('exam', '')
 const accessCode = 'fake-studio-code-for-tests'
+
+test('changing lengths and kerfs produces real variation and correct derived results', () => {
+  const { Rng } = rngModule
+  const md = markdown => ({ markdown, diagram: null })
+  const brief = {
+    ...examPlan.brief,
+    parts: ['Berechne die Anzahl und die Restlänge.'],
+  }
+  const plan = {
+    title: 'Teilen von Längen',
+    duration: 5,
+    parameters: [
+      { kind: 'integer', name: 'stange', min: 1800, max: 3200, step: 100 },
+      { kind: 'integer', name: 'teil', min: 85, max: 155, step: 5 },
+      { kind: 'integer', name: 'schnitt', min: 2, max: 4, step: 1 },
+    ],
+    calculations: [
+      { name: 'bedarf', op: 'add', args: ['teil', 'schnitt'] },
+      { name: 'quotient', op: 'div', args: ['stange', 'bedarf'] },
+      { name: 'anzahl', op: 'floor', args: ['quotient'] },
+      { name: 'rest', op: 'mod', args: ['stange', 'bedarf'] },
+    ],
+    constraints: [{ op: '>=', left: 'anzahl', right: 1 }],
+    original: [
+      { name: 'stange', value: 3000 },
+      { name: 'teil', value: 148 },
+      { name: 'schnitt', value: 2 },
+    ],
+    intro: md(''),
+    parts: [
+      {
+        points: 2,
+        duration: null,
+        question: md(
+          'Länge {{stange}} mm, Teilstück {{teil}} mm und Sägeschnitt {{schnitt}} mm.',
+        ),
+        solution: md(
+          'Es passen {{anzahl}} Teilstücke hinein. Übrig bleiben {{rest}} mm.',
+        ),
+      },
+    ],
+    reviewNotes: [],
+  }
+  assert.equal(parametric.isStudioPlan(plan, brief), true)
+  assert.equal(
+    parametric.validateStudioGeneration(plan, new Rng('samples')),
+    null,
+  )
+  const data = parametric.originalStudioParameters(plan)
+  const original = parametric.calculateStudioFields(plan, data)
+  assert.equal(original.anzahl, 20)
+  assert.equal(original.rest, 0)
+  const questions = new Set()
+  for (let i = 0; i < 160; i++) {
+    const data = parametric.drawStudioParameters(plan, new Rng(`length-${i}`))
+    const fields = parametric.calculateStudioFields(plan, data)
+    assert.equal(
+      fields.anzahl,
+      Math.floor(data.stange / (data.teil + data.schnitt)),
+    )
+    assert.equal(
+      fields.anzahl * (data.teil + data.schnitt) + fields.rest,
+      data.stange,
+    )
+    assert.ok(fields.rest >= 0 && fields.rest < fields.bedarf)
+    questions.add(parametric.studioQuestionKey(plan, fields))
+  }
+  assert.ok(questions.size > 100)
+  const narrow = structuredClone(plan)
+  narrow.parameters.forEach(p => {
+    p.max = p.min
+  })
+  assert.match(
+    parametric.validateStudioGeneration(narrow, new Rng('samples')),
+    /zu wenige unterschiedliche/,
+  )
+  const invalid = structuredClone(plan)
+  invalid.calculations[1].args[1] = 'nichtDefiniert'
+  assert.equal(parametric.isStudioPlan(invalid, brief), false)
+  assert.equal(parametric.isStudioPlan(exam.draft, brief), false)
+  const file = compileStudioExercise(17000, plan, brief, 'Prüfung')
+  assert.match(
+    file.source,
+    /originalData: \{\s+stange: 3000,\s+teil: 148,\s+schnitt: 2,/,
+  )
+  assert.match(file.source, /Math.floor\(_quotient\)/)
+  assert.match(file.source, /fields.anzahl\) >= \(1\)/)
+  assert.match(file.source, /task\(\{ data \}\)/)
+  assert.doesNotMatch(file.source, /tasks:|buildStudioExercise|variants:/)
+})
+
+test('the normal TSX export runs the same generator and renders the same material as the studio', async () => {
+  const deps = {}
+  for (const id of [
+    'react-markdown',
+    'rehype-katex',
+    'remark-gfm',
+    'remark-math',
+  ])
+    deps[id] = { __esModule: true, ...(await import(id)) }
+  const material = load('studio/exercise.tsx', {
+    ...deps,
+    '@/helper/markdown-math': load('helper/markdown-math.ts'),
+    './StudioDiagramView': load('studio/StudioDiagramView.tsx'),
+  })
+  const print = load('helper/pretty-print.tsx', { './math-builder': {} })
+  const { previewStudioExercise } = load('studio/parametric-exercise.tsx', {
+    '@/helper/pretty-print': print,
+    './exercise': material,
+    './parametric': parametric,
+  })
+  const { brief, draft } = examPlan
+  const source = 'Prüfung 2023'
+  assert.equal(parametric.isStudioPlan(draft, brief), true)
+  assert.equal(
+    parametric.validateStudioGeneration(draft, new rngModule.Rng('validation')),
+    null,
+  )
+  const preview = previewStudioExercise(draft, {
+    source,
+    useCalculator: brief.useCalculator,
+  })
+  const file = compileStudioExercise(17000, draft, brief, source)
+  const ast = ts.createSourceFile(
+    file.filename,
+    file.source,
+    ts.ScriptTarget.Latest,
+    true,
+  )
+  assert.deepEqual(ast.parseDiagnostics, [])
+  assert.equal(file.filename, '17000.tsx')
+  assert.match(file.source, /interface DATA \{/)
+  assert.match(file.source, /export const exercise17000: Exercise<DATA> = \{/)
+  assert.match(file.source, /rng.randomIntBetween/)
+  assert.match(file.source, /rng.randomItemFromArray/)
+  assert.match(file.source, /tasks: \[/)
+  assert.doesNotMatch(file.source, /variants:|buildStudioExercise/)
+  const { exercise17000: downloaded } = load(
+    'studio/17000.tsx',
+    {
+      '@/studio/exercise': material,
+      '@/studio/draft': draftModule,
+      '@/helper/pretty-print': print,
+    },
+    file.source,
+  )
+  const visible = new Set()
+  for (let i = 0; i < 80; i++) {
+    const rng = new rngModule.Rng(`draw-${i}`)
+    const data = preview.generator(rng)
+    assert.deepEqual(downloaded.generator(new rngModule.Rng(`draw-${i}`)), data)
+    assert.equal(
+      preview.constraint({ data, rng }),
+      downloaded.constraint({ data, rng }),
+    )
+    visible.add(
+      parametric.studioQuestionKey(
+        draft,
+        parametric.calculateStudioFields(draft, data),
+      ),
+    )
+  }
+  assert.ok(visible.size > 65)
+  assert.deepEqual(preview.originalData, downloaded.originalData)
+  const render = element =>
+    renderToStaticMarkup(element).replace(/:R[0-9a-z]+:/g, ':svg:')
+  const original = { data: preview.originalData }
+  for (const [i, task] of preview.tasks.entries()) {
+    assert.equal(
+      render(task.task(original)),
+      render(downloaded.tasks[i].task(original)),
+    )
+    assert.equal(
+      render(task.solution(original)),
+      render(downloaded.tasks[i].solution(original)),
+    )
+  }
+  assert.match(render(downloaded.tasks[0].task(original)), /<table>/)
+  assert.match(render(downloaded.tasks[1].task(original)), /<polyline/)
+  assert.match(render(downloaded.tasks[1].solution(original)), /class="katex"/)
+})
 
 test('a slope chart has arrowheads, one origin label and the same scale for x and y', () => {
   const { StudioDiagramView } = load('studio/StudioDiagramView.tsx')
@@ -157,6 +353,8 @@ test('a downloaded exercise renders the same questions, original diagram and sol
 function loadStudioRoute(studioSettings) {
   return load('app/api/aufgabenstudio/route.ts', {
     '@/studio/draft': draftModule,
+    '@/studio/parametric': parametric,
+    '@/helper/rng': rngModule,
     '@/studio/catalog': {
       getStudioSubject: brief =>
         brief.school === 'TG11' && brief.subject === 4
@@ -336,7 +534,7 @@ test('creates a Luna draft using the existing Gisela API key', async t => {
       output: [
         {
           content: [
-            { type: 'output_text', text: JSON.stringify(training.draft) },
+            { type: 'output_text', text: JSON.stringify(trainingPlan.draft) },
           ],
         },
       ],
@@ -347,7 +545,7 @@ test('creates a Luna draft using the existing Gisela API key', async t => {
   assert.equal(provider.mock.callCount(), 0)
   const response = await POST(formRequest())
   assert.equal(response.status, 200)
-  assert.deepEqual(await response.json(), { draft: training.draft })
+  assert.deepEqual(await response.json(), { draft: trainingPlan.draft })
   assert.equal(provider.mock.callCount(), 1)
 })
 
@@ -410,7 +608,9 @@ test('passes attachments and revision to the provider and returns a validated dr
       status: 'completed',
       output: [
         {
-          content: [{ type: 'output_text', text: JSON.stringify(exam.draft) }],
+          content: [
+            { type: 'output_text', text: JSON.stringify(examPlan.draft) },
+          ],
         },
       ],
     }),
@@ -418,16 +618,16 @@ test('passes attachments and revision to the provider and returns a validated dr
   for (const { file } of cases) {
     const response = await route(true)(
       formRequest({
-        brief: exam.brief,
+        brief: examPlan.brief,
         file,
-        previous: exam.draft,
+        previous: examPlan.draft,
         revision: 'Vereinfache Teilaufgabe b).',
       }),
     )
     assert.equal(response.status, 200)
     assert.deepEqual(
       (await response.json()).draft.original,
-      exam.draft.original,
+      examPlan.draft.original,
     )
   }
   for (const [index, call] of request.mock.calls.entries()) {
@@ -445,7 +645,7 @@ test('passes attachments and revision to the provider and returns a validated dr
     )
     assert.deepEqual(
       JSON.parse(input[0].text).previous.original,
-      exam.draft.original,
+      examPlan.draft.original,
     )
     assert.equal(JSON.stringify(payload).includes(accessCode), false)
   }
@@ -458,7 +658,7 @@ test('Luna caches the same master instructions on creation and revision, without
       output: [
         {
           content: [
-            { type: 'output_text', text: JSON.stringify(training.draft) },
+            { type: 'output_text', text: JSON.stringify(trainingPlan.draft) },
           ],
         },
       ],
@@ -473,7 +673,7 @@ test('Luna caches the same master instructions on creation and revision, without
       await post(
         formRequest({
           brief,
-          previous: training.draft,
+          previous: trainingPlan.draft,
           revision: 'Verändere die Situationen.',
         }),
       )
@@ -502,7 +702,7 @@ test('Luna caches the same master instructions on creation and revision, without
   assert.equal(second.input[1].content.length, 1)
   assert.deepEqual(
     JSON.parse(second.input[1].content[0].text).previous,
-    training.draft,
+    trainingPlan.draft,
   )
 
   const legacy = route(true, 'gpt-4o')

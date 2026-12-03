@@ -184,7 +184,7 @@ export function isStudioBrief(value: unknown): value is StudioBrief {
   )
 }
 
-function isDiagram(value: unknown): value is StudioDiagram {
+export function isStudioDiagram(value: unknown): value is StudioDiagram {
   if (!hasShape(value, diagram.required)) return false
   const { xMin, xMax, yMin, yMax, xStep, yStep, series } = value
   return (
@@ -231,7 +231,7 @@ function isContent(value: unknown, required: boolean): value is StudioContent {
   return (
     hasShape(value, content.required) &&
     isText(value.markdown, 3800) &&
-    (value.diagram === null || isDiagram(value.diagram)) &&
+    (value.diagram === null || isStudioDiagram(value.diagram)) &&
     (!required || !!value.markdown.trim() || value.diagram !== null)
   )
 }

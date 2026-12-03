@@ -15,8 +15,14 @@ import {
   exercisePageTask,
 } from '@/components/exercise-view/exercise-pages'
 import { Rng } from '@/helper/rng'
-import type { StudioDraft, StudioVariant } from '@/studio/draft'
-import { buildStudioExercise } from '@/studio/exercise'
+import type { Exercise } from '@/data/types'
+import {
+  calculateStudioFields,
+  studioQuestionKey,
+  type StudioParameters,
+  type StudioPlan,
+} from '@/studio/parametric'
+import { previewStudioExercise } from '@/studio/parametric-exercise'
 import styles from './studio.module.css'
 
 export function StudioPreview({
@@ -25,46 +31,60 @@ export function StudioPreview({
   useCalculator,
   isExam,
 }: {
-  draft: StudioDraft
+  draft: StudioPlan
   source: string
   useCalculator: boolean
   isExam: boolean
 }) {
   const exercise = useMemo(
-    () => buildStudioExercise(draft, { source, useCalculator }),
+    () => previewStudioExercise(draft, { source, useCalculator }),
     [draft, source, useCalculator],
   )
-  const [data, setData] = useState<StudioVariant>(draft.variants[0])
+  const [data, setData] = useState(() =>
+    drawValid(exercise, new Rng('studio-preview')),
+  )
+  const [variant, setVariant] = useState(1)
   const [active, setActive] = useState(0)
   const [showSolution, setShowSolution] = useState(false)
   const original = exercise.originalData
   const isOriginal = data === original
   const pages = defaultExercisePages(exercise)
   const task = exercisePageTask(exercise, pages[active])
-  const variant = draft.variants.indexOf(data) + 1
+  if (!data)
+    return (
+      <p role="alert">
+        Für diesen Entwurf konnte keine gültige Variante gezogen werden.
+      </p>
+    )
 
-  function display(next: StudioVariant) {
+  function display(next: StudioParameters) {
     setData(next)
     setShowSolution(false)
   }
 
   function repeat() {
     const rng = new Rng(crypto.randomUUID())
-    let next = exercise.generator(rng)
-    for (let attempt = 0; next === data && attempt < 12; attempt++) {
-      next = exercise.generator(rng)
-    }
-    display(
-      next === data ? draft.variants[variant % draft.variants.length] : next,
+    if (!data) return
+    const currentKey = studioQuestionKey(
+      draft,
+      calculateStudioFields(draft, data),
     )
+    const next = drawValid(
+      exercise,
+      rng,
+      candidate =>
+        studioQuestionKey(draft, calculateStudioFields(draft, candidate)) !==
+        currentKey,
+    )
+    if (!next) return
+    display(next)
+    setVariant(index => index + 1)
   }
 
   return (
     <>
       <div role="status" className="mb-2 text-center text-xs text-slate-600">
-        {isOriginal
-          ? 'Originaldaten'
-          : `Variante ${variant} von ${draft.variants.length}`}
+        {isOriginal ? 'Originaldaten' : `Variante ${variant}`}
       </div>
       <div className={styles.device} aria-label="Gisela-Aufgabenansicht">
         <header className="flow-root bg-gray-100 pb-2">
@@ -117,4 +137,20 @@ export function StudioPreview({
       </div>
     </>
   )
+}
+
+function drawValid(
+  exercise: Exercise<StudioParameters>,
+  rng: Rng,
+  accept?: (data: StudioParameters) => boolean,
+) {
+  for (let attempt = 0; attempt < 128; attempt++) {
+    const data = exercise.generator(rng)
+    if (
+      (!exercise.constraint || exercise.constraint({ data, rng })) &&
+      (!accept || accept(data))
+    )
+      return data
+  }
+  return exercise.originalData && !accept ? exercise.originalData : null
 }
