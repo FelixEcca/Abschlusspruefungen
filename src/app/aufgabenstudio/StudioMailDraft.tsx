@@ -36,7 +36,7 @@ export function StudioMailDraft({
   const [loading, setLoading] = useState(false)
   const [prepared, setPrepared] = useState<{
     recipient: string
-    file: ExerciseFile
+    attachmentName: string
     draft: ReturnType<typeof createStudioMailDraft>
   } | null>(null)
 
@@ -92,7 +92,7 @@ export function StudioMailDraft({
         title,
         file,
       })
-      setPrepared({ recipient, file, draft })
+      setPrepared({ recipient, attachmentName: file.filename, draft })
     } catch (issue) {
       if (!controller.signal.aborted) {
         setError(
@@ -110,7 +110,7 @@ export function StudioMailDraft({
     }
   }
 
-  function save() {
+  function downloadDraft() {
     if (!prepared) return
     const { filename, source } = prepared.draft
     downloadStudioFile(filename, source, 'message/rfc822')
@@ -119,17 +119,6 @@ export function StudioMailDraft({
     announce(
       'Outlook-Entwurf heruntergeladen. Die E-Mail wurde noch nicht gesendet.',
     )
-  }
-
-  function openMailApp() {
-    if (!prepared) return
-    const { file, draft } = prepared
-    downloadStudioFile(file.filename, file.source, 'text/plain;charset=utf-8')
-    dialog.current?.close()
-    announce(
-      `Datei ${file.filename} heruntergeladen. Hänge sie in der E-Mail an.`,
-    )
-    window.location.href = draft.mailto
   }
 
   return (
@@ -167,12 +156,12 @@ export function StudioMailDraft({
               <dt>Eingereicht von</dt>
               <dd>{sender.trim()}</dd>
               <dt>Anhang</dt>
-              <dd>{prepared.file.filename}</dd>
+              <dd>{prepared.attachmentName}</dd>
               <dt>Nachricht</dt>
               <dd className="whitespace-pre-wrap">{message.trim()}</dd>
             </dl>
             <p className="text-sm text-slate-600">
-              Gesendet wird erst in Outlook.
+              Der Entwurf wird heruntergeladen. Gesendet wird erst in Outlook.
             </p>
             <div className={styles.mailActions}>
               <button
@@ -182,17 +171,14 @@ export function StudioMailDraft({
               >
                 Zurück
               </button>
-              <button type="button" className={styles.primary} onClick={save}>
-                Entwurf herunterladen
+              <button
+                type="button"
+                className={styles.primary}
+                onClick={downloadDraft}
+              >
+                Entwurf senden
               </button>
             </div>
-            <button
-              type="button"
-              className={styles.secondary}
-              onClick={openMailApp}
-            >
-              Mailprogramm öffnen und Anhang separat laden
-            </button>
           </div>
         ) : (
           <form onSubmit={review} className={styles.mailFields}>

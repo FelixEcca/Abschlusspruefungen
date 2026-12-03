@@ -89,13 +89,8 @@ export function createStudioMailDraft({
     `--${boundary}--`,
     '',
   ].join('\r\n')
-  const to = encodeURIComponent(address).replace('%40', '@')
-  const query = `subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(
-    `${body}\n\nAnhang: ${file.filename}`.replace(/\r\n?|\n/g, '\r\n'),
-  )}`
   return {
     filename: `Aufgabe-${id}.eml`,
     source,
-    mailto: `mailto:${to}?${query}`,
   }
 }

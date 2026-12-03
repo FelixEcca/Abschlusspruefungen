@@ -111,9 +111,6 @@ test('Outlook draft contains the unchanged TSX, fixed recipient and UTF-8 note',
     /Content-Disposition: attachment; filename="17000\.tsx"/,
   )
   assert.equal(decode(attachment), file.source)
-  const mailto = new URL(email.mailto)
-  assert.equal(mailto.pathname, 'studio%2Btest@example.invalid')
-  assert.match(mailto.searchParams.get('body'), /Anhang: 17000\.tsx$/)
   assert.throws(() =>
     mailDraft.createStudioMailDraft({ ...options, sender: ' ' }),
   )

@@ -89,9 +89,7 @@ eintragen. Das Studio vergibt keine IDs automatisch und veröffentlicht keine Au
 lokal in `.env.local` auf genau eine Empfängeradresse setzen. Der Umschlag in
 der Vorschau steht dann bei exportierbaren Aufgaben zur Verfügung. Nach
 Eingabe von Name und Nachricht werden Empfänger, Nachricht und Anhang angezeigt.
-Der bestätigte Download ist eine `.eml` mit der unveränderten `.tsx` als Anhang.
-Die Datei in Outlook öffnen und dort senden. Falls Outlook den Entwurf nicht
-bearbeiten lässt, öffnet die alternative Aktion das Standard-Mailprogramm mit
-vorausgefülltem Text und lädt die `.tsx` separat zum Anhängen herunter.
+»Entwurf senden« lädt eine `.eml` mit der unveränderten `.tsx` als Anhang
+herunter. Die Datei in Outlook öffnen und dort senden.
 Das Studio verschickt nichts selbst und gibt die Adresse nur nach Prüfung des
 Studio-Zugangscodes aus.
