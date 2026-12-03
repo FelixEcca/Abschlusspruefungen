@@ -49,7 +49,13 @@ async function multipart(request: Request) {
       }
       chunks.push(Buffer.from(value))
     }
-    return await new Response(Buffer.concat(chunks), {
+    const body = new Uint8Array(bytes)
+    let offset = 0
+    for (const chunk of chunks) {
+      body.set(chunk, offset)
+      offset += chunk.byteLength
+    }
+    return await new Response(body, {
       headers: { 'content-type': request.headers.get('content-type') ?? '' },
     }).formData()
   } catch {

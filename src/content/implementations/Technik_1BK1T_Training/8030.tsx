@@ -1,6 +1,6 @@
 import { Exercise } from '@/data/types'
 import { pp } from '@/helper/pretty-print'
-import { InlineMath } from 'react-katex'
+import { BlockMath, InlineMath } from 'react-katex'
 
 type Target = 'w1' | 'w2' | 'm1' | 'm2' | 'v1' | 'v2'
 interface DATA {
@@ -122,28 +122,47 @@ export const exercise8030: Exercise<DATA> = {
   },
   solution: ({ data: d }) => {
     const s = state(d),
-      target = d.target,
-      speed = target === 'w1' || target === 'w2'
+      target = d.target
+    const atRest = Math.abs(s[target]) < 1e-9
+    const direction = atRest
+      ? 'Der Körper ruht.'
+      : `Der Körper bewegt sich nach ${s[target] > 0 ? 'rechts' : 'links'}.`
+
+    if (target === 'w1' || target === 'w2') {
+      const before = target === 'w1' ? 'v1' : 'v2'
+      const symbol = symbols[target]
+      const decimal = (n: number) => pp(n).replace(',', '{,}')
+      const mass = (n: number) => `${decimal(n)}\\,${M}`
+      const velocity = (n: number) => {
+        const value = `${decimal(n)}\\,${V}`
+        return n < 0 ? `\\left(${value}\\right)` : value
+      }
+      return (
+        <>
+          <div className="max-w-full overflow-x-auto">
+            <BlockMath
+              math={String.raw`\begin{aligned}
+                ${symbol}&=2\cdot\frac{m_1v_1+m_2v_2}{m_1+m_2}-${symbols[before]}\\
+                &=2\cdot\frac{${mass(d.m1)}\cdot${velocity(d.v1)}+${mass(d.m2)}\cdot${velocity(d.v2)}}{${mass(d.m1)}+${mass(d.m2)}}-${velocity(d[before])}\\
+                &=\boxed{${decimal(atRest ? 0 : s[target])}\,${V}}
+              \end{aligned}`}
+            />
+          </div>
+          <p>{direction}</p>
+        </>
+      )
+    }
+
     const formula =
-      target === 'w1'
-        ? 'u_1=2\\cdot\\frac{m_1v_1+m_2v_2}{m_1+m_2}-v_1'
-        : target === 'w2'
-          ? 'u_2=2\\cdot\\frac{m_1v_1+m_2v_2}{m_1+m_2}-v_2'
-          : target === 'm1'
-            ? 'm_1=\\frac{m_2(u_2-v_2)}{v_1-u_1}'
-            : target === 'm2'
-              ? 'm_2=\\frac{m_1(v_1-u_1)}{u_2-v_2}'
-              : target === 'v1'
-                ? 'v_1=\\frac{m_1u_1+m_2u_2-m_2v_2}{m_1}'
-                : 'v_2=\\frac{m_1u_1+m_2u_2-m_1v_1}{m_2}'
+      target === 'm1'
+        ? 'm_1=\\frac{m_2(u_2-v_2)}{v_1-u_1}'
+        : target === 'm2'
+          ? 'm_2=\\frac{m_1(v_1-u_1)}{u_2-v_2}'
+          : target === 'v1'
+            ? 'v_1=\\frac{m_1u_1+m_2u_2-m_2v_2}{m_1}'
+            : 'v_2=\\frac{m_1u_1+m_2u_2-m_1v_1}{m_2}'
     let numerator: number, denominator: number
-    if (target === 'w1') {
-      numerator = (d.m1 - d.m2) * d.v1 + 2 * d.m2 * d.v2
-      denominator = d.m1 + d.m2
-    } else if (target === 'w2') {
-      numerator = 2 * d.m1 * d.v1 + (d.m2 - d.m1) * d.v2
-      denominator = d.m1 + d.m2
-    } else if (target === 'm1') {
+    if (target === 'm1') {
       numerator = d.m2 * (s.w2 - d.v2)
       denominator = d.v1 - s.w1
     } else if (target === 'm2') {
@@ -163,62 +182,27 @@ export const exercise8030: Exercise<DATA> = {
         <p>
           <InlineMath math={'m_1v_1+m_2v_2=m_1u_1+m_2u_2'} />
         </p>
-        {speed ? (
-          <p>
-            Für die gesuchte Endgeschwindigkeit verwenden wir die kompakte
-            Formel für den vollständig elastischen Stoß:
-          </p>
-        ) : (
-          <p>
-            Da die beiden Endgeschwindigkeiten gegeben sind, genügt es, die
-            Impulsgleichung nach der gesuchten Größe umzustellen:
-          </p>
-        )}
+        <p>
+          Da die beiden Endgeschwindigkeiten gegeben sind, genügt es, die
+          Impulsgleichung nach der gesuchten Größe umzustellen:
+        </p>
         <p>
           <InlineMath math={formula} />
         </p>
-        {speed ? (
-          <>
-            <p>Zunächst Gesamtimpuls und Gesamtmasse berechnen:</p>
-            <p>
-              <InlineMath math={'p_{\\mathrm{ges}}=m_1v_1+m_2v_2'} />
-            </p>
-            <p>
-              <InlineMath
-                math={`p_{\\mathrm{ges}}=${pp(d.m1 * d.v1 + d.m2 * d.v2)}\\,${P}`}
-              />
-            </p>
-            <p>
-              <InlineMath
-                math={`m_{\\mathrm{ges}}=m_1+m_2=${pp(d.m1 + d.m2)}\\,${M}`}
-              />
-            </p>
-            <p>In die Stoßformel einsetzen:</p>
-            <p>
-              <InlineMath
-                math={`${symbols[target]}=2\\cdot\\frac{${pp(d.m1 * d.v1 + d.m2 * d.v2)}\\,${P}}{${pp(d.m1 + d.m2)}\\,${M}}-\\left(${pp(target === 'w1' ? d.v1 : d.v2)}\\,${V}\\right)`}
-              />
-            </p>
-          </>
-        ) : (
-          <>
-            <p>
-              Die gegebenen Werte in SI-Einheiten in Zähler und Nenner
-              einsetzen:
-            </p>
-            <p>
-              <InlineMath math={`N=${pp(numerator)}\\,${P}`} />
-            </p>
-            <p>
-              <InlineMath math={`D=${pp(denominator)}\\,${isMass ? V : M}`} />
-            </p>
-            <p>
-              <InlineMath
-                math={`${symbols[target]}=\\frac{N}{D}=\\frac{${pp(numerator)}\\,${P}}{${pp(denominator)}\\,${isMass ? V : M}}`}
-              />
-            </p>
-          </>
-        )}
+        <p>
+          Die gegebenen Werte in SI-Einheiten in Zähler und Nenner einsetzen:
+        </p>
+        <p>
+          <InlineMath math={`N=${pp(numerator)}\\,${P}`} />
+        </p>
+        <p>
+          <InlineMath math={`D=${pp(denominator)}\\,${isMass ? V : M}`} />
+        </p>
+        <p>
+          <InlineMath
+            math={`${symbols[target]}=\\frac{N}{D}=\\frac{${pp(numerator)}\\,${P}}{${pp(denominator)}\\,${isMass ? V : M}}`}
+          />
+        </p>
         <p>
           <strong>
             <InlineMath
@@ -226,13 +210,7 @@ export const exercise8030: Exercise<DATA> = {
             />
           </strong>
         </p>
-        {!isMass && (
-          <p>
-            {Math.abs(s[target]) < 1e-9
-              ? 'Der Körper ruht.'
-              : `Der Körper bewegt sich nach ${s[target] > 0 ? 'rechts' : 'links'}.`}
-          </p>
-        )}
+        {!isMass && <p>{direction}</p>}
       </>
     )
   },

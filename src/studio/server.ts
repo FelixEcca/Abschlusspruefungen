@@ -15,7 +15,7 @@ export function studioSettings(env = process.env) {
 }
 
 export function matchesAccessCode(supplied: string, expected: string) {
-  const digest = (value: string) => createHash('sha256').update(value).digest()
+  const digest = (value: string) => Uint8Array.from(createHash('sha256').update(value).digest())
   return timingSafeEqual(digest(supplied), digest(expected))
 }
 
