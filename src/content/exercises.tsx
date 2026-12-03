@@ -731,6 +731,7 @@ import { exercise22083 } from './implementations/Mathe_TG13_gAN_Training/22083'
 import { exercise22084 } from './implementations/Mathe_TG13_gAN_Training/22084'
 import { exercise12002 } from './implementations/Mathe1_3BKGD3/12002'
 import { exercise19500 } from './implementations/AV_BFK_Metall/19500'
+import { exercise27000 } from './implementations/Mathe_Meister_Training/27000'
 
 export const exercisesData: { [key: number]: Exercise<any> } = {
   22001: exercise22001,
@@ -1459,6 +1460,7 @@ export const exercisesData: { [key: number]: Exercise<any> } = {
 
   26000: exercise26000,
   26500: exercise26500,
+  27000: exercise27000,
 }
 
 // import { BlockMath, InlineMath } from 'react-katex'
