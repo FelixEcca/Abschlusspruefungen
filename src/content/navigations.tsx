@@ -1707,7 +1707,10 @@ export const navigationData: { [key: number]: Navigation } = {
         title: 'Grundlagen',
         headerColor: 'medium',
         twColor: 'bg-fuchsia-500',
-        skillGroups: [],
+        skillGroups: [{
+            name: 'Längenteilung',
+            skillExercises: [{ id: 19500 }],
+          },],
       },
     ],
     mapHeight: 0,

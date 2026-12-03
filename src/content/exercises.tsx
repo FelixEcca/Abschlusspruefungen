@@ -730,6 +730,7 @@ import { exercise22082 } from './implementations/Mathe_TG13_gAN_Training/22082'
 import { exercise22083 } from './implementations/Mathe_TG13_gAN_Training/22083'
 import { exercise22084 } from './implementations/Mathe_TG13_gAN_Training/22084'
 import { exercise12002 } from './implementations/Mathe1_3BKGD3/12002'
+import { exercise19500 } from './implementations/AV_BFK_Metall/19500'
 
 export const exercisesData: { [key: number]: Exercise<any> } = {
   22001: exercise22001,
@@ -1431,6 +1432,7 @@ export const exercisesData: { [key: number]: Exercise<any> } = {
   13023: exercise13023,
   13024: exercise13024,
   13025: exercise13025,
+  19500: exercise19500,
   20000: exercise20000,
   20001: exercise20001,
   20002: exercise20002,
