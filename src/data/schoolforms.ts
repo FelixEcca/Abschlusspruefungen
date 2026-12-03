@@ -14,6 +14,7 @@ const schoolformConfig: SchoolformOption[] = [
       { label: 'Mathematik', examId: 6 },
       { label: 'BFK Metall', examId: 7 },
       { label: 'BFK Elektrotechnik', shortLabel: 'BFK Elektro', examId: 8 },
+      { label: 'BFK KFZ', examId: 30 },
     ],
   },
   {

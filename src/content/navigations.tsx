@@ -3196,4 +3196,24 @@ export const navigationData: { [key: number]: Navigation } = {
     breakPoints: [0, 0],
     path: [],
   },
+  30: {
+    longTitle: 'AV - BFK KFZ',
+    shortTitle: 'AV - BFK KFZ',
+    topics: [
+      {
+        title: 'Rechengrundlagen',
+        headerColor: 'medium',
+        twColor: 'bg-fuchsia-500',
+        skillGroups: [
+          {
+            name: 'Test',
+            skillExercises: [{ id: 3000 }],
+          },
+        ],
+      },
+    ],
+    mapHeight: 0,
+    breakPoints: [0, 0],
+    path: [],
+  },
 }
