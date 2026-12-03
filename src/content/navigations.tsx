@@ -3201,13 +3201,13 @@ export const navigationData: { [key: number]: Navigation } = {
     shortTitle: 'AV - BFK KFZ',
     topics: [
       {
-        title: 'Rechengrundlagen',
+        title: 'LFP1',
         headerColor: 'medium',
         twColor: 'bg-fuchsia-500',
         skillGroups: [
           {
-            name: 'Test',
-            skillExercises: [{ id: 3000 }],
+            name: 'Felgenbezeichnung',
+            skillExercises: [{ id: 28001 }],
           },
         ],
       },
