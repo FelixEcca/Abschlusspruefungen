@@ -40,16 +40,6 @@
   min-height: 52px;
 }
 
-.badge {
-  border: 1px solid #bcd6e9;
-  border-radius: 6px;
-  padding: 4px 8px;
-  background: #edf6fb;
-  color: #12466c;
-  font-size: 12px;
-  font-weight: 600;
-}
-
 .main {
   padding-block: 12px 24px;
 }
@@ -196,7 +186,7 @@
 
 .toggle {
   display: grid;
-  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.3fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 3px;
   min-height: 36px;
   margin-top: 4px;
@@ -334,9 +324,17 @@
 .submit {
   display: grid;
   align-items: end;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
-  padding-top: 10px;
+  padding-top: 16px;
+}
+
+.submit .primary {
+  min-height: 48px;
+  padding: 12px 20px;
+  font-size: 15px;
+  font-weight: 700;
+  box-shadow: 0 4px 12px #135acb24;
 }
 
 .preview {
@@ -347,52 +345,6 @@
 
 .previewHeading {
   margin-bottom: 8px;
-}
-
-.mailDialog {
-  position: fixed;
-  inset: 0;
-  width: min(440px, calc(100% - 24px));
-  max-height: calc(100dvh - 24px);
-  margin: auto;
-  overflow: auto;
-  border: 1px solid #bfd0e3;
-  border-radius: 8px;
-  padding: 16px;
-  background: #fff;
-  color: #17243a;
-}
-
-.mailDialog::backdrop {
-  background: rgb(12 25 48 / 45%);
-}
-
-.mailFields {
-  display: grid;
-  gap: 12px;
-}
-
-.mailSummary {
-  display: grid;
-  grid-template-columns: minmax(0, auto) minmax(0, 1fr);
-  gap: 6px 12px;
-  font-size: 13px;
-}
-
-.mailSummary dt {
-  font-weight: 600;
-}
-
-.mailSummary dd {
-  margin: 0;
-  overflow-wrap: anywhere;
-}
-
-.mailActions {
-  display: flex;
-  justify-content: flex-end;
-  flex-wrap: wrap;
-  gap: 8px;
 }
 
 .revision,
@@ -581,8 +533,5 @@
   .detailsGrid,
   .submit {
     grid-template-columns: minmax(0, 1fr);
-  }
-  .submit .primary {
-    justify-self: start;
   }
 }

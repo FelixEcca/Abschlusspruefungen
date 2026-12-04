@@ -4,7 +4,6 @@ import {
   faArrowRotateRight,
   faDownload,
   faFileLines,
-  faFlask,
   faPaperclip,
   faPenToSquare,
   faWandMagicSparkles,
@@ -14,7 +13,6 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { GiselaAvatar } from '@/components/gisela/GiselaAvatar'
 import { FaIcon } from '@/components/ui/FaIcon'
 import type { StudioSchool } from '@/studio/catalog'
-import { parametricStudioDemo } from '@/studio/parametric-demo'
 import { compileStudioExercise } from '@/studio/compile-exercise'
 import { isStudioPlan, type StudioPlan } from '@/studio/parametric'
 import { readStudioResponse, type StudioProgress } from '@/studio/progress'
@@ -29,7 +27,6 @@ import {
   type StudioBrief,
 } from '@/studio/draft'
 import { downloadStudioFile } from './download'
-import { StudioMailDraft } from './StudioMailDraft'
 import { StudioPreview } from './StudioPreview'
 import styles from './studio.module.css'
 
@@ -39,7 +36,6 @@ type PreviewEntry = {
   files: File[]
   subject: string
   version: number
-  demo: boolean
 }
 
 function blankBrief(schools: StudioSchool[]): StudioBrief {
@@ -62,11 +58,9 @@ function blankBrief(schools: StudioSchool[]): StudioBrief {
 export function StudioWorkspace({
   schools,
   configured,
-  mailConfigured,
 }: {
   schools: StudioSchool[]
   configured: boolean
-  mailConfigured: boolean
 }) {
   const [brief, setBrief] = useState(() => blankBrief(schools))
   const [idText, setIdText] = useState('')
@@ -95,17 +89,14 @@ export function StudioWorkspace({
     school.subjects[0]
   const candidate = {
     ...brief,
+    title: brief.title.trim(),
     year: brief.kind === 'exam' && year ? Number(year) : null,
   }
   const changed =
     !!preview &&
     (JSON.stringify(candidate) !== JSON.stringify(preview.brief) ||
       files !== preview.files)
-  const source =
-    preview &&
-    (preview.demo && preview.brief.kind === 'exam'
-      ? 'Fiktive Beispielprüfung'
-      : studioSource(preview.brief, preview.subject))
+  const source = preview && studioSource(preview.brief, preview.subject)
   const needsOriginal =
     preview?.brief.kind === 'exam' && !preview.draft.original
   const canExport = !busy && exerciseId !== null && !needsOriginal
@@ -149,33 +140,6 @@ export function StudioWorkspace({
     setFiles(next)
   }
 
-  function loadDemo() {
-    const topic =
-      schools
-        .find(item => item.shortName === 'TG11')
-        ?.subjects.find(item => item.examId === 4)
-        ?.topics.find(item => /kinematik|bewegung/i.test(item)) ?? ''
-    const example = parametricStudioDemo(brief.kind, topic)
-    const empty: File[] = []
-    setBrief(example.brief)
-    setCount(String(example.brief.parts.length))
-    setYear(String(example.brief.year ?? ''))
-    setFiles(empty)
-    setIssue('')
-    setUploadError('')
-    setRevision('')
-    setRecheckFiles(false)
-    jumpToPreview.current = true
-    setPreview(current => ({
-      ...example,
-      version: (current?.version ?? 0) + 1,
-      files: empty,
-      demo: true,
-      subject: 'Physik',
-    }))
-    setAnnouncement('Beispiel geladen.')
-  }
-
   async function submit(
     event: FormEvent<HTMLFormElement>,
     mode: 'create' | 'revise',
@@ -188,6 +152,11 @@ export function StudioWorkspace({
     if (exerciseId === null) {
       setIssue('Bitte gib eine gültige Aufgaben-ID als positive ganze Zahl an.')
       document.getElementById('studio-exercise-id')?.focus()
+      return
+    }
+    if (!candidate.title) {
+      setIssue('Bitte gib einen Aufgabentitel ein.')
+      document.getElementById('studio-title')?.focus()
       return
     }
     if (!access.trim()) {
@@ -248,7 +217,6 @@ export function StudioWorkspace({
         files,
         subject: subject.label,
         version: (current?.version ?? 0) + 1,
-        demo: false,
       }))
       setRevision('')
       setRecheckFiles(false)
@@ -334,23 +302,12 @@ export function StudioWorkspace({
               </div>
             </div>
           </div>
-          <span className={styles.badge}>
-            {configured ? 'Kollegium' : 'Demomodus'}
-          </span>
         </div>
       </header>
 
       <main className={styles.main}>
         <div className={styles.pageTitle}>
           <h1 className="text-2xl font-bold text-slate-950">Aufgabenstudio</h1>
-          <button
-            type="button"
-            className={styles.secondary}
-            disabled={!!busy}
-            onClick={loadDemo}
-          >
-            <FaIcon icon={faFlask} /> Beispiel laden
-          </button>
         </div>
         <p role="status" className="sr-only">
           {announcement}
@@ -437,7 +394,7 @@ export function StudioWorkspace({
                       {(
                         [
                           ['training', 'Training'],
-                          ['exam', 'Prüfungsaufgabe'],
+                          ['exam', 'Prüfung'],
                         ] as const
                       ).map(([kind, label]) => (
                         <label key={kind}>
@@ -492,11 +449,14 @@ export function StudioWorkspace({
                     </label>
                   )}
                   <label>
-                    Aufgabentitel{' '}
-                    <span className={styles.optional}>optional</span>
+                    Aufgabentitel
                     <input
+                      id="studio-title"
                       type="text"
                       maxLength={120}
+                      required
+                      pattern=".*\S.*"
+                      title="Bitte gib einen Aufgabentitel ein."
                       value={brief.title}
                       onChange={event => set('title', event.target.value)}
                       placeholder="z. B. Weg aus einem Diagramm ablesen"
@@ -686,7 +646,7 @@ export function StudioWorkspace({
               </section>
 
               <div className={styles.submit}>
-                {configured || mailConfigured ? (
+                {configured ? (
                   <label>
                     Studio-Zugangscode
                     <input
@@ -735,13 +695,6 @@ export function StudioWorkspace({
                 >
                   Gisela-Vorschau
                 </h2>
-                <p className="mt-0.5 text-xs text-slate-600">
-                  {preview
-                    ? preview.demo
-                      ? 'Beispielentwurf'
-                      : `Entwurf · Version ${preview.version}`
-                    : 'Noch kein Entwurf'}
-                </p>
                 {preview && exerciseId === null && (
                   <p className="mt-0.5 text-xs text-slate-600">
                     Aufgaben-ID für den Download eingeben.
@@ -750,15 +703,6 @@ export function StudioWorkspace({
               </div>
               {preview && (
                 <div className="flex shrink-0 gap-2">
-                  {mailConfigured && (
-                    <StudioMailDraft
-                      access={access}
-                      disabled={!canExport}
-                      title={preview.draft.title}
-                      exerciseFile={exerciseFile}
-                      announce={setAnnouncement}
-                    />
-                  )}
                   <button
                     type="button"
                     className={styles.iconButton}
@@ -824,11 +768,9 @@ export function StudioWorkspace({
                         ? 'Wird überarbeitet …'
                         : 'Entwurf überarbeiten'}
                     </button>
-                    {(!configured || changed) && (
+                    {changed && (
                       <span className="text-xs text-slate-600">
-                        {changed
-                          ? 'Kenndaten geändert. Bitte neu erstellen.'
-                          : 'Im Demomodus ohne KI.'}
+                        Kenndaten geändert. Bitte neu erstellen.
                       </span>
                     )}
                   </div>

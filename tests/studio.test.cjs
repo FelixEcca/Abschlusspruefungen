@@ -36,7 +36,6 @@ const { isStudioBrief, isStudioDraft, parseStudioId, exportStudioTsx } =
   draftModule
 const { studioDemo } = load('studio/demo.ts')
 const server = load('studio/server.ts')
-const mailDraft = load('studio/mail-draft.ts', { './draft': draftModule })
 const rngModule = load('helper/rng.ts')
 const operations = load('studio/operations.ts', {
   '@/helper/round-to-digits': load('helper/round-to-digits.tsx'),
@@ -79,82 +78,44 @@ const paragraph = value => ({
 })
 const material = (...blocks) => ({ blocks, diagram: null })
 
-test('Outlook draft contains the unchanged TSX, fixed recipient and UTF-8 note', () => {
-  const { draft, brief } = trainingPlan
-  const file = compileStudioExercise(17000, draft, brief, 'Training')
-  const options = {
-    recipient: 'studio+test@example.invalid',
-    sender: '  Thomas Möller ',
-    message: 'Hier ist die Lösung.\nKosten: 12 €.',
-    title: draft.title,
-    file,
-  }
-  const email = mailDraft.createStudioMailDraft(options)
-  assert.equal(email.filename, 'Aufgabe-17000.eml')
-  assert.match(
-    email.source,
-    /^X-Unsent: 1\r\nTo: studio\+test@example\.invalid\r\n/,
-  )
-  assert.match(email.source, /Subject: Gisela-Aufgabenstudio: Aufgabe 17000/)
-  const boundary = email.source.match(/boundary="([^"]+)"/)[1]
-  const [, message, attachment, end] = email.source.split(`--${boundary}`)
-  assert.equal(end, '--\r\n')
-  const decode = part => {
-    const body = part.split('\r\n\r\n')[1].trim()
-    assert.ok(body.split('\r\n').every(line => line.length <= 76))
-    return Buffer.from(body, 'base64').toString('utf8')
-  }
-  assert.equal(
-    decode(message),
-    `Eingereicht von: Thomas Möller\r\nAufgabe 17000: ${draft.title}\r\n\r\nHier ist die Lösung.\r\nKosten: 12 €.`,
-  )
-  assert.match(
-    attachment,
-    /Content-Disposition: attachment; filename="17000\.tsx"/,
-  )
-  assert.equal(decode(attachment), file.source)
-  assert.throws(() =>
-    mailDraft.createStudioMailDraft({ ...options, sender: ' ' }),
-  )
-  assert.throws(() =>
-    mailDraft.createStudioMailDraft({ ...options, message: ' ' }),
-  )
-  assert.throws(() =>
-    mailDraft.createStudioMailDraft({
-      ...options,
-      recipient: 'studio@example.invalid\r\nBcc: other@example.invalid',
+test('Studio UI is reduced and the task title is a required field', () => {
+  const { StudioWorkspace } = load('app/aufgabenstudio/StudioWorkspace.tsx', {
+    '@/components/gisela/GiselaAvatar': { GiselaAvatar: () => null },
+    '@/components/ui/FaIcon': { FaIcon: () => null },
+    '@/studio/compile-exercise': { compileStudioExercise },
+    '@/studio/parametric': parametric,
+    '@/studio/progress': progressModule,
+    '@/studio/draft': draftModule,
+    './download': { downloadStudioFile: () => {} },
+    './StudioPreview': { StudioPreview: () => null },
+    './studio.module.css': { primary: 'primary', submit: 'submit' },
+  })
+  const html = renderToStaticMarkup(
+    createElement(StudioWorkspace, {
+      configured: true,
+      schools: [
+        {
+          shortName: 'TG11',
+          name: 'Technisches Gymnasium',
+          subjects: [{ examId: 4, label: 'Physik', topics: ['Kinematik'] }],
+        },
+      ],
     }),
   )
-  assert.throws(() =>
-    mailDraft.createStudioMailDraft({
-      ...options,
-      file: { ...file, filename: 'invalid".tsx' },
-    }),
+  assert.doesNotMatch(
+    html,
+    /Beispiel laden|Kollegium|Prüfungsaufgabe|Entwurf · Version/,
   )
-})
-
-test('the draft recipient is only available to an authorized studio user', async t => {
-  const recipient = 'studio@example.invalid'
-  t.mock.method(mailDraft, 'studioMailAddress', () => recipient)
-  const makeRoute = code =>
-    load('app/api/aufgabenstudio/mail-recipient/route.ts', {
-      '@/studio/mail-draft': mailDraft,
-      '@/studio/server': { ...server, studioAccessCode: () => code },
-    }).GET
-  const makeRequest = (code = '') =>
-    new Request('http://localhost/api/aufgabenstudio/mail-recipient', {
-      headers: { 'x-gisela-studio-access': code },
-    })
-  const GET = makeRoute(accessCode)
-  const denied = GET(makeRequest('incorrect'))
-  assert.equal(denied.status, 401)
-  assert.equal((await denied.json()).recipient, undefined)
-  assert.equal(GET(makeRequest()).status, 401)
-  assert.equal(makeRoute(null)(makeRequest(accessCode)).status, 503)
-  const allowed = GET(makeRequest(accessCode))
-  assert.equal(allowed.status, 200)
-  assert.equal(allowed.headers.get('cache-control'), 'private, no-store')
-  assert.deepEqual(await allowed.json(), { recipient })
+  assert.match(html, /<span>Prüfung<\/span>/)
+  const input = html.match(/<input[^>]*id="studio-title"[^>]*>/)?.[0]
+  assert.ok(input)
+  assert.match(input, /required=""/)
+  assert.match(input, /pattern="\.\*\\S\.\*"/)
+  assert.match(
+    html,
+    /<button type="submit" class="primary">.*Entwurf erstellen<\/button>/,
+  )
+  assert.doesNotMatch(html, /Aufgabentitel(?:\s|<!--.*?-->)*<span/)
 })
 
 test('changing lengths and kerfs produces real variation and correct derived results', () => {
@@ -1070,6 +1031,8 @@ test('validates school task fields and expected part count', () => {
   assert.equal(isStudioBrief(training.brief), true)
   assert.equal(isStudioBrief(exam.brief), true)
   assert.equal(isStudioBrief({ ...exam.brief, year: null }), false)
+  assert.equal(isStudioBrief({ ...training.brief, title: '' }), false)
+  assert.equal(isStudioBrief({ ...training.brief, title: ' \t\n' }), false)
   assert.equal(isStudioDraft(training.draft, training.brief), true)
   assert.equal(isStudioDraft(exam.draft, exam.brief), true)
   assert.equal(isStudioDraft(exam.draft, training.brief), false)
@@ -1077,6 +1040,20 @@ test('validates school task fields and expected part count', () => {
     isStudioDraft(training.draft, { ...training.brief, parts: ['one'] }),
     false,
   )
+})
+
+test('missing or whitespace-only titles are rejected before the model is called', async t => {
+  const provider = t.mock.method(globalThis, 'fetch', () =>
+    assert.fail('Unexpected provider request'),
+  )
+  for (const title of ['', ' \t\n']) {
+    const response = await route(true)(
+      formRequest({ brief: { ...training.brief, title } }),
+    )
+    assert.equal(response.status, 400)
+    assert.match((await response.json()).error, /Aufgabentitel/)
+  }
+  assert.equal(provider.mock.callCount(), 0)
 })
 
 test('rejects duplicate variants, invalid points and unexpected code fields', () => {

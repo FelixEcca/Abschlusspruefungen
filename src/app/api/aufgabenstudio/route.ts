@@ -123,10 +123,7 @@ export async function POST(request: Request) {
   const deadline = performance.now() + maxDuration * 1000 - responseReserveMs
   const settings = studioSettings()
   if (!settings)
-    return jsonError(
-      'Die KI-Erstellung ist noch nicht freigeschaltet. Das Beispiel ist ohne Zugang verfügbar.',
-      503,
-    )
+    return jsonError('Die KI-Erstellung ist noch nicht freigeschaltet.', 503)
   if (
     !matchesAccessCode(
       request.headers.get('x-gisela-studio-access') ?? '',
@@ -199,7 +196,7 @@ export async function POST(request: Request) {
       brief.parts.some(part => !part.trim()))
   ) {
     return jsonError(
-      'Bitte prüfe die Kenndaten und ergänze die Aufgabenstellungen oder eine Vorlage.',
+      'Bitte prüfe die Kenndaten, gib einen Aufgabentitel ein und ergänze die Aufgabenstellungen oder eine Vorlage.',
       400,
     )
   }

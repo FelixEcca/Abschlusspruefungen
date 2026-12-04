@@ -173,7 +173,7 @@ export function isStudioBrief(value: unknown): value is StudioBrief {
       : value.kind === 'training' &&
         value.year === null &&
         isText(value.topic, 200, true)) &&
-    isText(value.title, 120) &&
+    isText(value.title, 120, true) &&
     Array.isArray(value.parts) &&
     value.parts.length >= 1 &&
     value.parts.length <= MAX_PARTS &&
