@@ -20,16 +20,18 @@ function load(name, dependencies = {}, source) {
       },
     },
   )
-  const module = { exports: {} }
+  const loadedModule = { exports: {} }
   new Function('module', 'exports', 'require', outputText)(
-    module,
-    module.exports,
+    loadedModule,
+    loadedModule.exports,
     id => (Object.hasOwn(dependencies, id) ? dependencies[id] : require(id)),
   )
-  return module.exports
+  return loadedModule.exports
 }
 
 const draftModule = load('studio/draft.ts')
+const progressModule = load('studio/progress.ts')
+const planProgressModule = load('studio/plan-progress.ts')
 const { isStudioBrief, isStudioDraft, parseStudioId, exportStudioTsx } =
   draftModule
 const { studioDemo } = load('studio/demo.ts')
@@ -688,6 +690,8 @@ test('a downloaded exercise renders the same questions, original diagram and sol
 
 function loadStudioRoute(studioSettings) {
   return load('app/api/aufgabenstudio/route.ts', {
+    '@/studio/progress': progressModule,
+    '@/studio/plan-progress': planProgressModule,
     '@/studio/draft': draftModule,
     '@/studio/parametric': parametric,
     '@/helper/rng': rngModule,
@@ -710,6 +714,331 @@ const configuredRoute = (enabled, model = 'gpt-6-luna') =>
   )
 const route = (...args) => configuredRoute(...args).POST
 
+function sseResponse(events, { bytewise = false } = {}) {
+  const text = events
+    .map(event => `data: ${JSON.stringify(event)}\r\n\r\n`)
+    .join('')
+  const bytes = new TextEncoder().encode(`: keep-alive\r\n\r\n${text}`)
+  return new Response(
+    new ReadableStream({
+      start(controller) {
+        if (bytewise)
+          for (const byte of bytes) controller.enqueue(Uint8Array.of(byte))
+        else controller.enqueue(bytes)
+        controller.close()
+      },
+    }),
+    { headers: { 'content-type': 'text/event-stream' } },
+  )
+}
+
+function modelStream(draft, status = 'completed') {
+  const text = JSON.stringify(draft)
+  const events = []
+  for (let i = 0; i < text.length; i += 83)
+    events.push({
+      type: 'response.output_text.delta',
+      delta: text.slice(i, i + 83),
+    })
+  events.push({
+    type: `response.${status}`,
+    response: {
+      status,
+      output: [{ content: [{ type: 'output_text', text }] }],
+    },
+  })
+  return sseResponse(events)
+}
+
+async function streamEvents(response) {
+  const events = []
+  for await (const event of progressModule.readSseData(response.body))
+    events.push(event)
+  return events
+}
+
+test('Fluid Compute allows the configured five-minute Studio duration', () => {
+  const config = JSON.parse(
+    readFileSync(resolve(__dirname, '../vercel.json'), 'utf8'),
+  )
+  assert.equal(config.fluid, true)
+  assert.equal(configuredRoute(true).maxDuration, 300)
+})
+
+test('milestones follow JSON structure, not quoted content, across arbitrary chunks', () => {
+  const updates = []
+  const observe = planProgressModule.trackStudioPlanProgress(2, update =>
+    updates.push(update),
+  )
+  const plan = {
+    title: 'Ignore \\"parts\\": [{"solution": {}}] and braces {}',
+    parameters: [],
+    intro: { blocks: [], diagram: null },
+    parts: [
+      {
+        question: { blocks: [], diagram: {} },
+        solution: { blocks: [], diagram: null },
+      },
+      {
+        question: { blocks: [], diagram: null },
+        solution: { blocks: [], diagram: {} },
+      },
+    ],
+  }
+  for (const char of JSON.stringify(plan)) observe(char)
+  assert.deepEqual(
+    updates.map(update => update.stage),
+    [
+      'parameters',
+      'question',
+      'diagram',
+      'solution',
+      'part',
+      'question',
+      'solution',
+      'diagram',
+      'part',
+    ],
+  )
+  assert.deepEqual(
+    updates
+      .filter(update => update.stage === 'part')
+      .map(update => update.part),
+    [1, 2],
+  )
+  assert.ok(updates.every(update => !update.message.includes('Ignore')))
+  assert.match(updates.at(-1).message, /2\/2/)
+})
+
+test('SSE reader handles UTF-8 bytes, CRLF, comments and multiline data', async () => {
+  const value = { message: 'Lösung für Größe prüfen' }
+  assert.deepEqual(
+    await streamEvents(sseResponse([value], { bytewise: true })),
+    [value],
+  )
+  const body = new Response(
+    'event: progress\ndata: {\ndata: "part": 3}\n\ndata: [DONE]\n\n',
+  ).body
+  const events = []
+  for await (const event of progressModule.readSseData(body)) events.push(event)
+  assert.deepEqual(events, [{ part: 3 }])
+  await assert.rejects(async () => {
+    for await (const _event of progressModule.readSseData(
+      new Response('data: {"part":3}').body,
+    )) {
+    }
+  }, /unterbrochen/)
+  await assert.rejects(async () => {
+    for await (const _event of progressModule.readSseData(
+      new Response('data: ' + 'x'.repeat(1_000_001)).body,
+    )) {
+    }
+  }, /zu groß/)
+})
+
+test('client accepts only bounded progress and a final result, retaining JSON compatibility', async () => {
+  const updates = []
+  const draft = { title: 'Prüfung' }
+  const valid = {
+    type: 'progress',
+    stage: 'solution',
+    message: 'Lösung 3/7 wird erstellt.',
+    part: 3,
+    total: 7,
+  }
+  const response = sseResponse([
+    { ...valid, stage: 'injected' },
+    { ...valid, part: 900 },
+    { ...valid, message: 'x'.repeat(241) },
+    valid,
+    { type: 'result', draft },
+  ])
+  assert.deepEqual(
+    await progressModule.readStudioResponse(response, update =>
+      updates.push(update),
+    ),
+    draft,
+  )
+  assert.equal(updates.length, 1)
+  assert.equal(updates[0].part, 3)
+  assert.deepEqual(
+    await progressModule.readStudioResponse(Response.json({ draft }), () => {}),
+    draft,
+  )
+  await assert.rejects(
+    progressModule.readStudioResponse(sseResponse([valid]), () => {}),
+    /bisheriger Entwurf bleibt erhalten/,
+  )
+  await assert.rejects(
+    progressModule.readStudioResponse(
+      sseResponse([
+        valid,
+        { type: 'error', status: 504, error: 'Zeitlimit erreicht' },
+      ]),
+      () => {},
+    ),
+    /Zeitlimit erreicht/,
+  )
+})
+
+test('stream starts before the provider responds and reports real creation milestones', async t => {
+  let release
+  const pending = new Promise(resolve => {
+    release = resolve
+  })
+  const provider = t.mock.method(globalThis, 'fetch', async (_url, options) => {
+    assert.equal(JSON.parse(options.body).stream, true)
+    await pending
+    return modelStream(trainingPlan.draft)
+  })
+  const response = await route(true)(formRequest({ stream: true }))
+  assert.match(response.headers.get('content-type'), /text\/event-stream/)
+  assert.match(response.headers.get('cache-control'), /no-store/)
+  const iterator = progressModule.readSseData(response.body)
+  const first = await iterator.next()
+  assert.equal(first.value.stage, 'planning')
+  assert.equal(provider.mock.callCount(), 1)
+  release()
+  const events = [first.value]
+  for await (const event of iterator) events.push(event)
+  assert.deepEqual(events.at(-1), { type: 'result', draft: trainingPlan.draft })
+  assert.ok(
+    events.some(event => event.stage === 'question' && event.part === 2),
+  )
+  assert.ok(
+    events.some(event => event.stage === 'solution' && event.part === 2),
+  )
+  assert.ok(events.some(event => event.stage === 'validation'))
+  assert.equal(events.filter(event => event.type === 'result').length, 1)
+  const progressText = JSON.stringify(
+    events.filter(event => event.type === 'progress'),
+  )
+  assert.equal(progressText.includes(accessCode), false)
+  assert.equal(progressText.includes(trainingPlan.draft.title), false)
+})
+
+test('seven-part creation reaches the client as progress and one validated draft', async t => {
+  const draft = structuredClone(trainingPlan.draft)
+  draft.parts = Array.from({ length: 7 }, (_, index) =>
+    structuredClone(
+      trainingPlan.draft.parts[index % trainingPlan.draft.parts.length],
+    ),
+  )
+  const brief = {
+    ...training.brief,
+    parts: Array.from({ length: 7 }, (_, i) => `Teilaufgabe ${i + 1}`),
+  }
+  t.mock.method(globalThis, 'fetch', async () => modelStream(draft))
+  const updates = []
+  const response = await route(true)(formRequest({ brief, stream: true }))
+  const result = await progressModule.readStudioResponse(response, update =>
+    updates.push(update),
+  )
+  assert.deepEqual(result, draft)
+  assert.ok(
+    updates.some(
+      update =>
+        update.stage === 'solution' && update.part === 3 && update.total === 7,
+    ),
+  )
+  assert.deepEqual(
+    updates
+      .filter(update => update.stage === 'part')
+      .map(update => update.part),
+    [1, 2, 3, 4, 5, 6, 7],
+  )
+  assert.equal(updates.at(-1).stage, 'validation')
+})
+
+test('stream errors remain sanitized and invalid or incomplete plans never become results', async t => {
+  let upstream = () => modelStream({ ...trainingPlan.draft, parts: [] })
+  t.mock.method(console, 'warn', () => {})
+  t.mock.method(globalThis, 'fetch', async () => upstream())
+  for (const makeResponse of [
+    () => modelStream({ ...trainingPlan.draft, parts: [] }),
+    () => modelStream(trainingPlan.draft, 'incomplete'),
+    () => sseResponse([{ type: 'response.output_text.delta', delta: '{' }]),
+    () => Response.json({ error: 'private provider detail' }, { status: 429 }),
+    () => sseResponse([{ type: 'error', message: 'private provider detail' }]),
+  ]) {
+    upstream = makeResponse
+    const events = await streamEvents(
+      await route(true)(formRequest({ stream: true })),
+    )
+    assert.equal(events[0].stage, 'planning')
+    assert.equal(events.at(-1).type, 'error')
+    assert.equal(
+      events.some(event => event.type === 'result'),
+      false,
+    )
+    assert.equal(
+      JSON.stringify(events).includes('private provider detail'),
+      false,
+    )
+  }
+})
+
+test('a stream timeout sends a final error instead of silently closing', async t => {
+  const timeout = new AbortController()
+  t.mock.method(AbortSignal, 'timeout', () => timeout.signal)
+  t.mock.method(globalThis, 'fetch', async (_url, options) => {
+    timeout.abort()
+    assert.equal(options.signal.aborted, true)
+    throw new DOMException('Aborted', 'AbortError')
+  })
+  const events = await streamEvents(
+    await route(true)(formRequest({ stream: true })),
+  )
+  assert.equal(events.at(-1).type, 'error')
+  assert.equal(events.at(-1).status, 504)
+  assert.match(events.at(-1).error, /bisherige Entwurf bleibt erhalten/)
+})
+
+test('closing a progress stream aborts upstream work and stops its heartbeat', async t => {
+  let signal
+  let finish
+  const pending = new Promise(resolve => {
+    finish = resolve
+  })
+  const cleared = t.mock.method(globalThis, 'clearInterval', () => {})
+  t.mock.method(globalThis, 'setInterval', () => 'heartbeat')
+  t.mock.method(globalThis, 'fetch', async (_url, options) => {
+    signal = options.signal
+    await pending
+    throw new DOMException('Aborted', 'AbortError')
+  })
+  const response = await route(true)(formRequest({ stream: true }))
+  const reader = response.body.getReader()
+  await reader.read()
+  const cancelled = reader.cancel()
+  assert.equal(signal.aborted, true)
+  assert.ok(cleared.mock.calls.some(call => call.arguments[0] === 'heartbeat'))
+  finish()
+  await cancelled
+})
+
+test('leaving the page aborts upstream work through the request signal', async t => {
+  const client = new AbortController()
+  let signal
+  t.mock.method(globalThis, 'fetch', async (_url, options) => {
+    signal = options.signal
+    await new Promise(resolve =>
+      signal.addEventListener('abort', resolve, { once: true }),
+    )
+    throw new DOMException('Aborted', 'AbortError')
+  })
+  const response = await route(true)(
+    formRequest({ stream: true, signal: client.signal }),
+  )
+  client.abort()
+  assert.equal(signal.aborted, true)
+  const events = await streamEvents(response)
+  assert.equal(
+    events.some(event => event.type === 'result'),
+    false,
+  )
+})
+
 function formRequest({
   brief = training.brief,
   id = '17000',
@@ -717,6 +1046,8 @@ function formRequest({
   file,
   previous,
   revision,
+  stream = false,
+  signal,
 } = {}) {
   const body = new FormData()
   if (id !== null) body.set('id', id)
@@ -726,8 +1057,12 @@ function formRequest({
   if (revision) body.set('revision', revision)
   return new Request('http://localhost/api/aufgabenstudio', {
     method: 'POST',
-    headers: { 'x-gisela-studio-access': code },
+    headers: {
+      'x-gisela-studio-access': code,
+      ...(stream ? { accept: 'text/event-stream' } : {}),
+    },
     body,
+    signal,
   })
 }
 
@@ -907,7 +1242,7 @@ test('explains provider access and quota failures without exposing provider mess
 
 test('responds to model timeouts before the Vercel execution limit', async t => {
   const { maxDuration, POST } = configuredRoute(true)
-  assert.equal(maxDuration, 60)
+  assert.equal(maxDuration, 300)
   const controller = new AbortController()
   const timeout = t.mock.method(AbortSignal, 'timeout', () => controller.signal)
   t.mock.method(globalThis, 'fetch', async (_url, options) => {
@@ -918,7 +1253,7 @@ test('responds to model timeouts before the Vercel execution limit', async t => 
 
   const response = await POST(formRequest())
   const [budget] = timeout.mock.calls[0].arguments
-  assert.ok(budget > 0 && budget <= 55_000)
+  assert.ok(budget > 240_000 && budget <= 295_000)
   assert.equal(response.status, 504)
   assert.match(
     (await response.json()).error,

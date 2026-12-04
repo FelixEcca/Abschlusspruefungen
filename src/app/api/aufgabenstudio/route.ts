@@ -8,6 +8,8 @@ import {
   uploadTypes,
 } from '@/studio/draft'
 import { Rng } from '@/helper/rng'
+import { readSseData, type StudioProgress } from '@/studio/progress'
+import { trackStudioPlanProgress } from '@/studio/plan-progress'
 import {
   isStudioPlan,
   studioPlanSchema,
@@ -20,7 +22,7 @@ import {
 } from '@/studio/server'
 
 export const runtime = 'nodejs'
-export const maxDuration = 60
+export const maxDuration = 300
 
 const maxBodyBytes = 4_100_000
 const maxPreviousLength = 180_000
@@ -81,6 +83,40 @@ function looksLikeFile(type: string, bytes: Buffer) {
     default:
       return false
   }
+}
+
+async function readModelResponse(
+  response: Response,
+  total: number,
+  progress?: (progress: StudioProgress) => void,
+) {
+  if (!response.headers.get('content-type')?.includes('text/event-stream'))
+    return response.json()
+  if (!response.body) throw new Error('Empty model stream')
+  const observe = trackStudioPlanProgress(total, progress ?? (() => {}))
+  let length = 0
+  for await (const event of readSseData(response.body)) {
+    if (!event || typeof event !== 'object') continue
+    const item = event as { type?: string; delta?: unknown; response?: unknown }
+    if (
+      item.type === 'response.output_text.delta' &&
+      typeof item.delta === 'string'
+    ) {
+      length += item.delta.length
+      if (length > maxPreviousLength) throw new Error('Model output too large')
+      observe(item.delta)
+    } else if (
+      item.type === 'response.completed' ||
+      item.type === 'response.incomplete'
+    ) {
+      if (!item.response || typeof item.response !== 'object')
+        throw new Error('Missing model response')
+      return item.response
+    } else if (item.type === 'response.failed' || item.type === 'error') {
+      throw new Error('Model stream failed')
+    }
+  }
+  throw new Error('Model stream ended before completion')
 }
 
 export async function POST(request: Request) {
@@ -238,104 +274,200 @@ export async function POST(request: Request) {
 
   const timeLeftMs = Math.floor(deadline - performance.now())
   if (timeLeftMs <= 0) return timeoutResponse()
-  const signal = AbortSignal.timeout(timeLeftMs)
+  const totalParts = brief.parts.length
+  const validatedBrief = brief
+  const timeoutSignal = AbortSignal.timeout(timeLeftMs)
+  const disconnected = new AbortController()
+  const wantsProgress =
+    request.headers.get('accept')?.includes('text/event-stream') ?? false
+  const abortUpstream = () => disconnected.abort()
+  const abortSources = wantsProgress ? [timeoutSignal, request.signal] : []
+  for (const source of abortSources) {
+    source.addEventListener('abort', abortUpstream, { once: true })
+    if (source.aborted) abortUpstream()
+  }
+  const signal = wantsProgress ? disconnected.signal : timeoutSignal
 
-  try {
-    const response = await fetch('https://api.openai.com/v1/responses', {
-      method: 'POST',
-      headers: {
-        authorization: `Bearer ${settings.key}`,
-        'content-type': 'application/json',
-      },
-      signal,
-      body: JSON.stringify({
-        model: settings.model,
-        store: false,
-        // Cache the shared rules, not the changing teacher inputs or attachments.
-        ...(explicitCache
-          ? { prompt_cache_options: { mode: 'explicit', ttl: '30m' } }
-          : {}),
-        input: [developerInput, { role: 'user', content: inputs }],
-        max_output_tokens: 18_000,
-        text: {
-          format: {
-            type: 'json_schema',
-            name: 'gisela_studio_jsx_plan',
-            strict: true,
-            schema: studioPlanSchema,
-          },
+  const generate = async (progress?: (progress: StudioProgress) => void) => {
+    try {
+      const response = await fetch('https://api.openai.com/v1/responses', {
+        method: 'POST',
+        headers: {
+          authorization: `Bearer ${settings.key}`,
+          'content-type': 'application/json',
         },
-      }),
-    })
-    if (!response.ok) {
-      console.warn('Aufgabenstudio: Modellanfrage fehlgeschlagen', {
-        status: response.status,
-        model: settings.model,
+        signal,
+        body: JSON.stringify({
+          model: settings.model,
+          store: false,
+          ...(progress ? { stream: true } : {}),
+          // Cache the shared rules, not the changing teacher inputs or attachments.
+          ...(explicitCache
+            ? { prompt_cache_options: { mode: 'explicit', ttl: '30m' } }
+            : {}),
+          input: [developerInput, { role: 'user', content: inputs }],
+          max_output_tokens: 18_000,
+          text: {
+            format: {
+              type: 'json_schema',
+              name: 'gisela_studio_jsx_plan',
+              strict: true,
+              schema: studioPlanSchema,
+            },
+          },
+        }),
       })
-      if ([401, 403, 404].includes(response.status)) {
+      if (!response.ok) {
+        console.warn('Aufgabenstudio: Modellanfrage fehlgeschlagen', {
+          status: response.status,
+          model: settings.model,
+        })
+        if ([401, 403, 404].includes(response.status)) {
+          return jsonError(
+            'OpenAI hat den Zugang abgelehnt. Lass den API-Schlüssel und seine Freigabe für das Studiomodell prüfen.',
+            502,
+          )
+        }
+        if (response.status === 429) {
+          return jsonError(
+            'Bei OpenAI ist eine Nutzungsgrenze erreicht. Versuche es später erneut oder lass das API-Kontingent prüfen.',
+            429,
+          )
+        }
         return jsonError(
-          'OpenAI hat den Zugang abgelehnt. Lass den API-Schlüssel und seine Freigabe für das Studiomodell prüfen.',
+          'Die KI-Anfrage konnte nicht verarbeitet werden. Versuche es erneut oder lass den Zugang prüfen.',
           502,
         )
       }
-      if (response.status === 429) {
+      const result = await readModelResponse(response, totalParts, progress)
+      if (result.usage && process.env.GISELA_STUDIO_LOG_USAGE === '1') {
+        console.info('Aufgabenstudio: Modellnutzung', {
+          model: settings.model,
+          input: result.usage.input_tokens,
+          cached: result.usage.input_tokens_details?.cached_tokens ?? 0,
+          cacheWrite:
+            result.usage.input_tokens_details?.cache_write_tokens ?? 0,
+          output: result.usage.output_tokens,
+        })
+      }
+      const items = (result.output ?? []).flatMap(
+        (item: { content?: unknown[] }) => item.content ?? [],
+      )
+      const output = items
+        .filter((item: { type: string }) => item.type === 'output_text')
+        .map((item: { text: string }) => item.text)
+        .join('')
+      if (
+        result.status !== 'completed' ||
+        !output ||
+        output.length > maxPreviousLength
+      ) {
         return jsonError(
-          'Bei OpenAI ist eine Nutzungsgrenze erreicht. Versuche es später erneut oder lass das API-Kontingent prüfen.',
-          429,
+          'Die KI konnte keinen vollständigen Entwurf liefern. Kürze die Vorlage oder teile die Aufgabe auf.',
+          422,
         )
       }
-      return jsonError(
-        'Die KI-Anfrage konnte nicht verarbeitet werden. Versuche es erneut oder lass den Zugang prüfen.',
-        502,
-      )
-    }
-    const result = await response.json()
-    if (result.usage && process.env.GISELA_STUDIO_LOG_USAGE === '1') {
-      console.info('Aufgabenstudio: Modellnutzung', {
-        model: settings.model,
-        input: result.usage.input_tokens,
-        cached: result.usage.input_tokens_details?.cached_tokens ?? 0,
-        cacheWrite: result.usage.input_tokens_details?.cache_write_tokens ?? 0,
-        output: result.usage.output_tokens,
+      let draft: unknown
+      progress?.({
+        stage: 'validation',
+        message: 'Aufgaben, Lösungen und Grafikdaten werden geprüft.',
       })
-    }
-    const items = (result.output ?? []).flatMap(
-      (item: { content?: unknown[] }) => item.content ?? [],
-    )
-    const output = items
-      .filter((item: { type: string }) => item.type === 'output_text')
-      .map((item: { text: string }) => item.text)
-      .join('')
-    if (
-      result.status !== 'completed' ||
-      !output ||
-      output.length > maxPreviousLength
-    ) {
-      return jsonError(
-        'Die KI konnte keinen vollständigen Entwurf liefern. Kürze die Vorlage oder teile die Aufgabe auf.',
-        422,
+      try {
+        draft = JSON.parse(output)
+      } catch {
+        draft = null
+      }
+      if (!isStudioPlan(draft, validatedBrief)) {
+        return jsonError(
+          'Der Entwurf enthält unvollständige Parameter oder nicht ausführbare Rechenregeln. Versuche es erneut oder präzisiere die Eingaben.',
+          422,
+        )
+      }
+      progress?.({
+        stage: 'validation',
+        message: 'Zufallsvarianten und Rechenregeln werden geprüft.',
+      })
+      const generationIssue = validateStudioGeneration(
+        draft,
+        new Rng('studio-validation'),
       )
-    }
-    let draft: unknown
-    try {
-      draft = JSON.parse(output)
+      if (generationIssue) return jsonError(generationIssue, 422)
+      return NextResponse.json({ draft })
     } catch {
-      draft = null
+      if (timeoutSignal.aborted) return timeoutResponse()
+      return jsonError('Der KI-Dienst ist gerade nicht erreichbar.', 502)
+    } finally {
+      for (const source of abortSources)
+        source.removeEventListener('abort', abortUpstream)
     }
-    if (!isStudioPlan(draft, brief)) {
-      return jsonError(
-        'Der Entwurf enthält unvollständige Parameter oder nicht ausführbare Rechenregeln. Versuche es erneut oder präzisiere die Eingaben.',
-        422,
-      )
-    }
-    const generationIssue = validateStudioGeneration(
-      draft,
-      new Rng('studio-validation'),
-    )
-    if (generationIssue) return jsonError(generationIssue, 422)
-    return NextResponse.json({ draft })
-  } catch {
-    if (signal.aborted) return timeoutResponse()
-    return jsonError('Der KI-Dienst ist gerade nicht erreichbar.', 502)
   }
+
+  if (!wantsProgress) return generate()
+  const encoder = new TextEncoder()
+  let closed = false
+  let stopHeartbeat = () => {}
+  const stream = new ReadableStream<Uint8Array>({
+    async start(controller) {
+      const send = (event: object) => {
+        if (closed) return
+        controller.enqueue(encoder.encode(`data: ${JSON.stringify(event)}\n\n`))
+      }
+      const heartbeat = setInterval(() => {
+        if (!closed) controller.enqueue(encoder.encode(': keep-alive\n\n'))
+      }, 15_000)
+      stopHeartbeat = () => clearInterval(heartbeat)
+      const cancel = () => {
+        if (closed) return
+        closed = true
+        stopHeartbeat()
+        disconnected.abort()
+        controller.close()
+      }
+      // Stop paid upstream work when the client leaves or cancels the request.
+      request.signal.addEventListener('abort', cancel, { once: true })
+      try {
+        send({
+          type: 'progress',
+          stage: 'planning',
+          message: 'Eingaben geprüft. Die KI erstellt den Aufgabenentwurf.',
+        })
+        const response = await generate(progress =>
+          send({ type: 'progress', ...progress }),
+        )
+        const result = await response.json()
+        send(
+          response.ok
+            ? { type: 'result', draft: result.draft }
+            : { type: 'error', status: response.status, error: result.error },
+        )
+      } catch {
+        if (!closed)
+          send({
+            type: 'error',
+            status: 502,
+            error:
+              'Die Verbindung zum Studio wurde unterbrochen. Dein bisheriger Entwurf bleibt erhalten.',
+          })
+      } finally {
+        request.signal.removeEventListener('abort', cancel)
+        stopHeartbeat()
+        if (!closed) {
+          closed = true
+          controller.close()
+        }
+      }
+    },
+    cancel() {
+      closed = true
+      stopHeartbeat()
+      disconnected.abort()
+    },
+  })
+  return new Response(stream, {
+    headers: {
+      'content-type': 'text/event-stream; charset=utf-8',
+      'cache-control': 'no-store, no-transform',
+      'x-accel-buffering': 'no',
+    },
+  })
 }

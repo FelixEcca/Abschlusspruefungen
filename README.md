@@ -63,6 +63,21 @@ Cache-Abschnitt markiert. Er wird weiterhin übertragen, bei einem Treffer
 aber als günstigerer Cache-Input abgerechnet. Eingaben aus der Maske und
 Anhänge liegen außerhalb dieses Cache-Abschnitts.
 
+**Laufzeit und Fortschritt:** `vercel.json` aktiviert Fluid Compute. Die
+Studio-Route ist auf maximal 300 Sekunden eingestellt; intern bleiben fünf
+Sekunden für eine saubere Fehlermeldung reserviert. Diese Konfiguration wird
+beim nächsten Deployment wirksam. 300 Sekunden sind mit Fluid Compute auch
+im Hobby-Tarif möglich, siehe [Vercel-Laufzeitgrenzen](https://vercel.com/docs/functions/configuring-functions/duration).
+Längere tatsächliche Ausführungen können mehr Kosten verursachen; der
+Statusstream umgeht das Laufzeitlimit nicht.
+
+Während Erstellung und Überarbeitung meldet das Studio echte Strukturfortschritte
+aus der KI-Antwort, etwa Aufgabenstellung, Lösung und Grafikdaten je Teilaufgabe.
+Stille Lebenszeichen halten die Verbindung zwischen Meldungen aktiv. Erst nach
+Struktur- und Variantenprüfung wird der vollständige Entwurf übernommen.
+Abbrechen oder Verlassen der Seite beendet die laufende Anfrage; ein bestehender
+Entwurf bleibt bei Abbruch und Fehlern erhalten.
+
 Die KI liefert einen Entwurf aus Zufallsparametern, Rechenschritten,
 Bedingungen und gemeinsamen Vorlagen, keine fertige Variantenliste.
 »Nochmal« zieht neue Parameter. Tabelle, Diagramm und Rechenweg entstehen

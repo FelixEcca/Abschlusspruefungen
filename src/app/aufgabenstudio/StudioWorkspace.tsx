@@ -17,6 +17,7 @@ import type { StudioSchool } from '@/studio/catalog'
 import { parametricStudioDemo } from '@/studio/parametric-demo'
 import { compileStudioExercise } from '@/studio/compile-exercise'
 import { isStudioPlan, type StudioPlan } from '@/studio/parametric'
+import { readStudioResponse, type StudioProgress } from '@/studio/progress'
 import {
   MAX_ATTACHMENTS,
   MAX_ATTACHMENT_BYTES,
@@ -81,6 +82,8 @@ export function StudioWorkspace({
   const [issue, setIssue] = useState('')
   const [issueMode, setIssueMode] = useState<'create' | 'revise'>('create')
   const [announcement, setAnnouncement] = useState('')
+  const [progress, setProgress] = useState<StudioProgress[]>([])
+  const generationRequest = useRef<AbortController | null>(null)
   const previewHeading = useRef<HTMLHeadingElement>(null)
   const jumpToPreview = useRef(false)
 
@@ -117,6 +120,8 @@ export function StudioWorkspace({
       jumpToPreview.current = false
     }
   }, [preview])
+
+  useEffect(() => () => generationRequest.current?.abort(), [])
 
   function addFiles(selected: File[]) {
     if (!selected.length) return
@@ -176,7 +181,7 @@ export function StudioWorkspace({
     mode: 'create' | 'revise',
   ) {
     event.preventDefault()
-    if (!configured || busy) return
+    if (!configured || busy || generationRequest.current) return
     const revising = mode === 'revise'
     if (revising && (!preview || changed || !revision.trim())) return
     setIssueMode(mode)
@@ -206,27 +211,40 @@ export function StudioWorkspace({
       data.set('previous', JSON.stringify(preview.draft))
     }
     setIssue('')
+    setProgress([])
     setBusy(mode)
+    const controller = new AbortController()
+    generationRequest.current = controller
     setAnnouncement(
       revising ? 'Entwurf wird überarbeitet.' : 'Entwurf wird erstellt.',
     )
     try {
       const response = await fetch('/api/aufgabenstudio', {
         method: 'POST',
-        headers: { 'x-gisela-studio-access': access.trim() },
+        headers: {
+          'x-gisela-studio-access': access.trim(),
+          accept: 'text/event-stream',
+        },
         body: data,
+        signal: controller.signal,
       })
       if (response.status === 413)
         throw new Error('Die Anfrage ist zu groß. Bitte kürze die Anhänge.')
-      const result = await response.json()
-      if (!response.ok)
-        throw new Error(result.error ?? 'Die Anfrage ist fehlgeschlagen.')
-      if (!isStudioPlan(result.draft, candidate))
+      const draft = await readStudioResponse(response, update => {
+        setProgress(current =>
+          [
+            ...current.filter(item => item.message !== update.message),
+            update,
+          ].slice(-4),
+        )
+        setAnnouncement(update.message)
+      })
+      if (!isStudioPlan(draft, candidate))
         throw new Error('Die Vorschau hat keinen gültigen Entwurf erhalten.')
       jumpToPreview.current = !revising
       setPreview(current => ({
         brief: candidate,
-        draft: result.draft,
+        draft,
         files,
         subject: subject.label,
         version: (current?.version ?? 0) + 1,
@@ -239,13 +257,17 @@ export function StudioWorkspace({
       )
     } catch (error) {
       setIssue(
-        error instanceof Error &&
-          !(error instanceof TypeError || error instanceof SyntaxError)
-          ? error.message
-          : 'Die Verbindung zum Studio wurde unterbrochen. Versuche es erneut.',
+        controller.signal.aborted
+          ? 'Die Erstellung wurde abgebrochen. Dein bisheriger Entwurf bleibt erhalten.'
+          : error instanceof Error &&
+              !(error instanceof TypeError || error instanceof SyntaxError)
+            ? error.message
+            : 'Die Verbindung zum Studio wurde unterbrochen. Versuche es erneut.',
       )
       setAnnouncement('')
     } finally {
+      if (generationRequest.current === controller)
+        generationRequest.current = null
       setBusy(null)
     }
   }
@@ -265,6 +287,39 @@ export function StudioWorkspace({
     if (file)
       downloadStudioFile(file.filename, file.source, 'text/plain;charset=utf-8')
   }
+
+  const progressDisplay = busy && (
+    <section
+      className={styles.progress}
+      aria-label="Fortschritt der KI-Erstellung"
+      aria-busy="true"
+    >
+      <div className={styles.progressCurrent}>
+        <span className={styles.progressPulse} aria-hidden="true" />
+        <p>
+          {progress.at(-1)?.message ??
+            'Die Eingaben werden an das Studio übermittelt …'}
+        </p>
+      </div>
+      {progress.length > 1 && (
+        <ol className={styles.progressHistory} aria-label="Bisherige Schritte">
+          {progress.slice(0, -1).map(item => (
+            <li key={item.message}>{item.message}</li>
+          ))}
+        </ol>
+      )}
+      <div className={styles.progressFooter}>
+        <span>Größere Aufgaben können bis zu fünf Minuten benötigen.</span>
+        <button
+          type="button"
+          className={styles.progressCancel}
+          onClick={() => generationRequest.current?.abort()}
+        >
+          Abbrechen
+        </button>
+      </div>
+    </section>
+  )
 
   return (
     <div data-gisela-studio className={styles.studio}>
@@ -666,6 +721,7 @@ export function StudioWorkspace({
                 </p>
               )}
             </fieldset>
+            {busy === 'create' && progressDisplay}
           </form>
 
           <aside className={styles.preview} aria-labelledby="studio-preview">
@@ -776,6 +832,7 @@ export function StudioWorkspace({
                       </span>
                     )}
                   </div>
+                  {busy === 'revise' && progressDisplay}
                   {issue && issueMode === 'revise' && (
                     <p role="alert" className="mt-2 text-sm text-red-800">
                       {issue}

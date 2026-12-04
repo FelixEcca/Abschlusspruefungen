@@ -417,6 +417,74 @@
   font-size: 13px;
 }
 
+.progress {
+  margin-top: 12px;
+  border: 1px solid #c5dafa;
+  border-radius: 8px;
+  padding: 12px;
+  background: #eaf3ff;
+  color: #233e65;
+  font-size: 13px;
+}
+
+.progressCurrent {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  font-weight: 600;
+}
+
+.progressPulse {
+  flex: 0 0 8px;
+  height: 8px;
+  margin-top: 5px;
+  border-radius: 50%;
+  background: #2563eb;
+  animation: studio-progress-pulse 1.8s ease-in-out infinite;
+}
+
+.progressHistory {
+  display: grid;
+  gap: 3px;
+  margin: 8px 0 0 17px;
+  color: #526782;
+  font-size: 12px;
+}
+
+.progressFooter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+  margin-top: 10px;
+  font-size: 12px;
+}
+
+.progressCancel {
+  border-radius: 5px;
+  padding: 5px 8px;
+  background: #fff;
+  color: #233e65;
+}
+
+.progressCancel:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
+}
+
+@keyframes studio-progress-pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .progressPulse {
+    animation: none;
+  }
+}
+
 .notes ul:not(:empty) {
   padding-left: 16px;
   list-style: disc;
