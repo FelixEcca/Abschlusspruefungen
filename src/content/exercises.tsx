@@ -229,6 +229,9 @@ import { exercise8029 } from './implementations/Technik_1BK1T_Training/8029'
 import { exercise8030 } from './implementations/Technik_1BK1T_Training/8030'
 import { exercise8031 } from './implementations/Technik_1BK1T_Training/8031'
 import { exercise8032 } from './implementations/Technik_1BK1T_Training/8032'
+import { exercise8033 } from './implementations/Technik_1BK1T_Training/8033'
+import { exercise8034 } from './implementations/Technik_1BK1T_Training/8034'
+import { exercise8035 } from './implementations/Technik_1BK1T_Training/8035'
 import { exercise6000 } from './implementations/Physik_TG11_Training/6000'
 import { exercise6001 } from './implementations/Physik_TG11_Training/6001'
 import { exercise6003 } from './implementations/Physik_TG11_Training/6003'
@@ -1084,6 +1087,9 @@ export const exercisesData: { [key: number]: Exercise<any> } = {
   8030: exercise8030,
   8031: exercise8031,
   8032: exercise8032,
+  8033: exercise8033,
+  8034: exercise8034,
+  8035: exercise8035,
   6000: exercise6000,
   6001: exercise6001,
   6003: exercise6003,

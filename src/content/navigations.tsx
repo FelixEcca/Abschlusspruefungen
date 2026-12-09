@@ -1922,6 +1922,16 @@ export const navigationData: { [key: number]: Navigation } = {
           },
         ],
       },
+      {
+        title: 'Kraft',
+        headerColor: 'medium',
+        twColor: 'bg-fuchsia-500',
+        skillGroups: [
+          { name: 'Verständnisfragen zur Kraft', skillExercises: [{ id: 8033 }] },
+          { name: 'Gewichtskraft berechnen', skillExercises: [{ id: 8034 }] },
+          { name: 'Kraft, Masse und Beschleunigung', skillExercises: [{ id: 8035 }] },
+        ],
+      },
     ],
     mapHeight: 0,
     breakPoints: [0, 0],
