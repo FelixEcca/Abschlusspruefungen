@@ -3134,6 +3134,18 @@ export const navigationData: { [key: number]: Navigation } = {
             name: 'Wechselspannungsanalyse Drehstrommotor',
             skillExercises: [{ id: 26000 }],
           },
+          {
+            name: 'Drehstrommotor in Dreieckschaltung',
+            skillExercises: [{ id: 26001 }],
+          },
+          {
+            name: 'Sternmotor: Kompensation im Dreieck',
+            skillExercises: [{ id: 26002 }],
+          },
+          {
+            name: 'Dreieckmotor: Kompensation im Stern',
+            skillExercises: [{ id: 26003 }],
+          },
         ],
       },
     ],

@@ -624,6 +624,9 @@ import { exercise20021 } from './implementations/Mathe_TG12_gAN/20021'
 import { exercise20022 } from './implementations/Mathe_TG12_gAN/20022'
 
 import { exercise26000 } from './implementations/Mec-E_TG13/26000'
+import { exercise26001 } from './implementations/Mec-E_TG13/26001'
+import { exercise26002 } from './implementations/Mec-E_TG13/26002'
+import { exercise26003 } from './implementations/Mec-E_TG13/26003'
 import { exercise26500 } from './implementations/Mec-E_TG13_Prüfungen/26500'
 
 import { exercise21000 } from './implementations/Mathe_TG13_gAN_Pruefungen/21000'
@@ -1467,6 +1470,9 @@ export const exercisesData: { [key: number]: Exercise<any> } = {
   20022: exercise20022,
 
   26000: exercise26000,
+  26001: exercise26001,
+  26002: exercise26002,
+  26003: exercise26003,
   26500: exercise26500,
   27000: exercise27000,
   28000: exercise28000,
