@@ -7,27 +7,27 @@ interface DATA {
 
 const questions = [
   {
-    q: <>Welche Wirkungen kann eine Kraft auf einen Körper haben?</>,
+    q: <>Wie zeichnest du den Gewichtskraftpfeil an einer hängenden Lampe?</>,
     a: (
       <>
-        Eine Kraft kann einen Körper verformen oder seine Geschwindigkeit
-        verändern: Er kann schneller, langsamer oder in eine andere Richtung
-        bewegt werden.
+        Setze den Pfeil am Schwerpunkt der Lampe an. Er zeigt senkrecht nach
+        unten. Seine Länge gibt im gewählten Maßstab den Betrag der
+        Gewichtskraft an.
       </>
     ),
   },
   {
     q: (
       <>
-        Was musst du außer dem Betrag angeben, um eine Kraft eindeutig zu
-        beschreiben? Nenne auch die Einheit der Kraft.
+        Woran erkennst du bei einem Kraftpfeil Betrag, Richtung und
+        Angriffspunkt? Nenne auch die Einheit der Kraft.
       </>
     ),
     a: (
       <>
-        Neben dem Betrag gehören Richtung und Angriffspunkt zur Beschreibung
-        einer Kraft. Die Einheit ist Newton, abgekürzt{' '}
-        <InlineMath math="\mathrm N" />.
+        Die Länge gibt im gewählten Maßstab den Betrag an. Die Pfeilspitze zeigt
+        die Richtung. Der Pfeil beginnt am Angriffspunkt. Die Einheit ist
+        Newton, abgekürzt <InlineMath math="\mathrm N" />.
       </>
     ),
   },
@@ -57,22 +57,25 @@ const questions = [
     ),
     a: (
       <>
-        Beide zeigen nach links, also entgegen der momentanen Bewegung. Das Auto
-        wird zunächst langsamer und fährt nicht sofort nach links.
+        Beim Bremsen zeigt die Beschleunigung entgegen der Bewegung nach links.
+        Nach <InlineMath math="F_{\mathrm{res}}=m\cdot a" /> zeigt auch die
+        resultierende Kraft nach links.
       </>
     ),
   },
   {
     q: (
       <>
-        Ein Ball bewegt sich auf einer gekrümmten Bahn mit gleichbleibendem
-        Geschwindigkeitsbetrag. Kann trotzdem eine resultierende Kraft wirken?
+        Auf einen Wagen wirkt eine doppelt so große resultierende Kraft wie
+        zuvor. Seine Masse bleibt gleich. Was passiert mit seiner
+        Beschleunigung?
       </>
     ),
     a: (
       <>
-        Ja. Auch eine Änderung der Bewegungsrichtung ist eine Änderung der
-        Geschwindigkeit. Dafür ist eine resultierende Kraft notwendig.
+        Die Beschleunigung verdoppelt sich. Nach{' '}
+        <InlineMath math="a=F_{\mathrm{res}}/m" /> ist sie bei gleicher Masse
+        doppelt so groß, wenn die resultierende Kraft doppelt so groß ist.
       </>
     ),
   },
@@ -109,15 +112,16 @@ const questions = [
   {
     q: (
       <>
-        Ein Fallschirmspringer sinkt geradlinig mit konstanter Geschwindigkeit.
-        Vergleiche Luftwiderstandskraft und Gewichtskraft.
+        In welchen Einheiten gibst du die Masse und die Gewichtskraft eines
+        Werkzeugkoffers an? Mit welcher Formel berechnest du seine
+        Gewichtskraft?
       </>
     ),
     a: (
       <>
-        Die Luftwiderstandskraft wirkt nach oben, die Gewichtskraft nach unten.
-        Ihre Beträge sind gleich. Obwohl sich der Springer bewegt, besteht
-        Kräftegleichgewicht.
+        Die Masse gibst du in Kilogramm an, die Gewichtskraft in Newton. Es gilt{' '}
+        <InlineMath math="F_G=m\cdot g" />. Dabei ist <InlineMath math="g" />{' '}
+        der Ortsfaktor.
       </>
     ),
   },
@@ -156,15 +160,16 @@ const questions = [
   {
     q: (
       <>
-        Zwei Personen auf Rollbrettern stoßen sich gegenseitig ab. Warum bilden
-        die gleich großen Gegenkräfte kein Kräftegleichgewicht an einer Person?
+        Ein voller Werkzeugkoffer hat die doppelte Masse eines leeren
+        Werkzeugkoffers. Wie unterscheiden sich ihre Gewichtskräfte am selben
+        Ort?
       </>
     ),
     a: (
       <>
-        Die Wechselwirkungskräfte wirken auf verschiedene Körper.
-        Kräftegleichgewicht betrifft dagegen die Summe der Kräfte auf denselben
-        Körper. Deshalb können beide Personen beschleunigen.
+        Die Gewichtskraft des vollen Koffers ist doppelt so groß. Am selben Ort
+        ist <InlineMath math="g" /> gleich. In{' '}
+        <InlineMath math="F_G=m\cdot g" /> wird daher nur die Masse verdoppelt.
       </>
     ),
   },
@@ -203,15 +208,17 @@ const questions = [
   {
     q: (
       <>
-        Bei einem E-Bike sind Antriebskraft und Widerstandskraft gleich groß.
-        Was geschieht mit seiner Geschwindigkeit auf gerader, ebener Strecke?
+        In einer Skizze entspricht ein Zentimeter Pfeillänge{' '}
+        <InlineMath math="10\,\mathrm N" />. Wie lang zeichnest du einen
+        Kraftpfeil für <InlineMath math="20\,\mathrm N" />?
       </>
     ),
     a: (
       <>
-        Die resultierende Kraft ist null, daher ändert sich die Geschwindigkeit
-        nicht. Ein bereits fahrendes E-Bike fährt gleichförmig weiter; aus der
-        Ruhe beschleunigt es unter diesen Bedingungen nicht.
+        Der Pfeil ist <InlineMath math="2\,\mathrm{cm}" /> lang. Die Kraft von{' '}
+        <InlineMath math="20\,\mathrm N" /> ist doppelt so groß wie{' '}
+        <InlineMath math="10\,\mathrm N" />, daher ist auch der Pfeil doppelt so
+        lang.
       </>
     ),
   },
