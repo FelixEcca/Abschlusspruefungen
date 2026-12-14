@@ -40,7 +40,7 @@ const functions: Record<
     symmetry: 'Punktsymmetrisch zum Ursprung, da f(−x)=−f(x).',
     limits:
       '\\lim_{x\\to-\\infty}f(x)=-\\infty,\\quad\\lim_{x\\to\\infty}f(x)=\\infty',
-    extra: 'Streng monoton steigend; Nullstelle bei x=0.',
+    extra: 'Der Graph steigt; Nullstelle bei x=0.',
   },
   square: {
     term: 'x^2',
@@ -62,7 +62,7 @@ const functions: Record<
     symmetry: 'Punktsymmetrisch zum Ursprung, da f(−x)=−f(x).',
     limits:
       '\\lim_{x\\to-\\infty}f(x)=-\\infty,\\quad\\lim_{x\\to\\infty}f(x)=\\infty',
-    extra: 'Streng monoton steigend; Nullstelle und Wendepunkt im Ursprung.',
+    extra: 'Der Graph steigt; Nullstelle und Wendepunkt im Ursprung.',
   },
   root: {
     term: '\\sqrt{x}',
@@ -74,7 +74,7 @@ const functions: Record<
       'Weder achsen- noch punktsymmetrisch bezüglich y-Achse bzw. Ursprung.',
     limits: '\\lim_{x\\to\\infty}f(x)=\\infty,\\quad\\lim_{x\\to0^+}f(x)=0',
     extra:
-      'Streng monoton steigend; Nullstelle bei x=0. Für negative x nicht definiert.',
+      'Der Graph steigt; Nullstelle bei x=0. Für negative x nicht definiert.',
   },
   reciprocal: {
     term: '\\frac{1}{x}',
@@ -86,7 +86,7 @@ const functions: Record<
     limits:
       '\\lim_{x\\to\\pm\\infty}f(x)=0,\\quad\\lim_{x\\to0^+}f(x)=\\infty,\\quad\\lim_{x\\to0^-}f(x)=-\\infty',
     extra:
-      'Auf jedem der Intervalle x<0 und x>0 streng fallend. Keine Nullstelle; beide Achsen sind Asymptoten.',
+      'Der Graph fällt auf beiden Seiten der y-Achse. Keine Nullstelle; beide Achsen sind Asymptoten.',
   },
   reciprocalSquare: {
     term: '\\frac{1}{x^2}',
@@ -97,7 +97,7 @@ const functions: Record<
     symmetry: 'Achsensymmetrisch zur y-Achse, da f(−x)=f(x).',
     limits: '\\lim_{x\\to\\pm\\infty}f(x)=0,\\quad\\lim_{x\\to0}f(x)=\\infty',
     extra:
-      'Links des Ursprungs streng steigend, rechts streng fallend. Stets positiv; keine Nullstelle. Beide Achsen sind Asymptoten.',
+      'Links des Ursprungs steigt der Graph, rechts fällt er. Stets positiv; keine Nullstelle. Beide Achsen sind Asymptoten.',
   },
   exp: {
     term: 'e^x',
@@ -110,7 +110,7 @@ const functions: Record<
     limits:
       '\\lim_{x\\to-\\infty}f(x)=0,\\quad\\lim_{x\\to\\infty}f(x)=\\infty',
     extra:
-      'Streng monoton steigend, stets positiv; keine Nullstelle. Die x-Achse ist waagrechte Asymptote.',
+      'Der Graph steigt und ist stets positiv; keine Nullstelle. Die x-Achse ist waagrechte Asymptote.',
   },
   sin: {
     term: '\\sin(x)',

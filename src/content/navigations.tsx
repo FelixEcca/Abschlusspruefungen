@@ -2031,8 +2031,16 @@ export const navigationData: { [key: number]: Navigation } = {
         twColor: 'bg-fuchsia-500',
         skillGroups: [
           {
+            name: 'Steigen, Fallen und besondere Punkte ablesen',
+            skillExercises: [{ id: 20023 }],
+          },
+          {
             name: 'Steigung am Graphen erkennen',
             skillExercises: [{ id: 20012 }],
+          },
+          {
+            name: 'Tangentensteigung mit einem Steigungsdreieck messen',
+            skillExercises: [{ id: 20024 }],
           },
           {
             name: 'Hoch-, Tief- und Wendepunkte erkennen',
@@ -2041,6 +2049,10 @@ export const navigationData: { [key: number]: Navigation } = {
           {
             name: 'Graph und Ableitungsgraph zuordnen',
             skillExercises: [{ id: 20014 }],
+          },
+          {
+            name: 'Ableitungsgraph skizzieren',
+            skillExercises: [{ id: 20025 }],
           },
           { name: 'Grundfunktionen ableiten', skillExercises: [{ id: 20015 }] },
           { name: 'Potenzen ableiten', skillExercises: [{ id: 20016 }] },
@@ -2064,6 +2076,18 @@ export const navigationData: { [key: number]: Navigation } = {
           {
             name: 'Verkettete Funktionen ableiten',
             skillExercises: [{ id: 20022 }],
+          },
+          {
+            name: 'Bestand und momentane Änderungsrate unterscheiden',
+            skillExercises: [{ id: 20026 }],
+          },
+          {
+            name: 'Aus dem Ableitungsgraphen auf die Funktion schließen',
+            skillExercises: [{ id: 20027 }],
+          },
+          {
+            name: 'Tangente und Normale an einer Stelle bestimmen',
+            skillExercises: [{ id: 20028 }],
           },
         ],
       },
