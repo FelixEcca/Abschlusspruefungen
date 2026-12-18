@@ -8,6 +8,7 @@ import { ExerciseMarkMenu } from './ExerciseMarkMenu'
 import { useTutorial } from '@/components/onboarding/TutorialProvider'
 import { exerciseTitleClass } from './presentation'
 import { ExerciseHeading, ExerciseVariantControls } from './ExerciseChrome'
+import { ShareQrButton } from './ShareQrCode'
 
 export function ExerciseViewHeader() {
   const { notifyTutorial } = useTutorial()
@@ -55,7 +56,16 @@ export function ExerciseViewHeader() {
 
   return (
     <>
-      <ExerciseHeading boxClass={headerBoxCls} onBack={handleBack}>
+      <ExerciseHeading
+        boxClass={headerBoxCls}
+        onBack={handleBack}
+        actions={
+          <ShareQrButton
+            exerciseId={activeExerciseId}
+            title={[content.source, content.title].filter(Boolean).join(': ')}
+          />
+        }
+      >
         {skill && (
           <>
             <b>{skill}</b>{' '}

@@ -13,33 +13,41 @@ export function ExerciseHeading({
   children,
   onBack,
   boxClass = exerciseTitleClass,
+  actions,
 }: {
   children: ReactNode
   onBack?: () => void
   boxClass?: string
+  actions?: ReactNode
 }) {
-  const className =
-    'inline-flex min-w-0 flex-1 items-center gap-2 overflow-hidden whitespace-nowrap text-ellipsis'
-  const label = (
-    <>
-      <FaIcon icon={faArrowLeft} />
-      <span className="min-w-0 truncate text-left">{children}</span>
-    </>
-  )
+  // Nur der Pfeil navigiert zurück; der Titel ist reiner Text. So liegen
+  // Zurück und weitere Aktionen (z. B. QR-Code) nicht in derselben Tippfläche.
+  const arrowClass =
+    'flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-black/5'
   return (
-    <div className={boxClass} onClick={onBack}>
-      <div className="flex items-center justify-between">
+    <div className={boxClass}>
+      <div className="-mx-2 flex items-center gap-2">
         {onBack ? (
           <button
             type="button"
-            className={className}
+            onClick={onBack}
+            className={`${arrowClass} transition hover:bg-black/10 active:scale-95 motion-reduce:transform-none`}
             data-tutorial="exercise-back"
             aria-label="Zurück zur Übersicht"
+            title="Zurück zur Übersicht"
           >
-            {label}
+            <FaIcon icon={faArrowLeft} />
           </button>
         ) : (
-          <div className={className}>{label}</div>
+          <div className={arrowClass} aria-hidden>
+            <FaIcon icon={faArrowLeft} />
+          </div>
+        )}
+        <span className="min-w-0 flex-1 truncate text-left">{children}</span>
+        {actions && (
+          <div className="flex shrink-0 items-center border-l border-black/10 pl-1">
+            {actions}
+          </div>
         )}
       </div>
     </div>
