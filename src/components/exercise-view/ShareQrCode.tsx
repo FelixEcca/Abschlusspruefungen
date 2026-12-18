@@ -7,8 +7,8 @@
 
 import {
   faCheck,
-  faCopy,
-  faQrcode,
+  faImage,
+  faLink,
   faXmark,
 } from '@fortawesome/free-solid-svg-icons'
 import qrcode from 'qrcode-generator'
@@ -61,41 +61,122 @@ function QrGlyph({ className = '' }: { className?: string }) {
   )
 }
 
+// 4 Module Ruhezone gemäß QR-Standard.
+const QUIET_ZONE = 4
+const QR_DARK = '#0f172a'
+
+type QrMatrix = { count: number; isDark: (row: number, col: number) => boolean }
+
+function createQrMatrix(value: string): QrMatrix {
+  const qr = qrcode(0, 'M')
+  qr.addData(value, 'Byte')
+  qr.make()
+  return {
+    count: qr.getModuleCount(),
+    isDark: (row, col) => qr.isDark(row, col),
+  }
+}
+
 export function QrCodeSvg({ value, label }: { value: string; label: string }) {
   const { size, path } = useMemo(() => {
-    const qr = qrcode(0, 'M')
-    qr.addData(value, 'Byte')
-    qr.make()
-    const count = qr.getModuleCount()
+    const { count, isDark } = createQrMatrix(value)
     let d = ''
     for (let row = 0; row < count; row++) {
       for (let col = 0; col < count; col++) {
-        if (qr.isDark(row, col)) d += `M${col} ${row}h1v1h-1z`
+        if (isDark(row, col)) d += `M${col} ${row}h1v1h-1z`
       }
     }
     return { size: count, path: d }
   }, [value])
 
-  // 4 Module Ruhezone gemäß QR-Standard.
-  const quiet = 4
+  const full = size + 2 * QUIET_ZONE
   return (
     <svg
-      viewBox={`${-quiet} ${-quiet} ${size + 2 * quiet} ${size + 2 * quiet}`}
+      viewBox={`${-QUIET_ZONE} ${-QUIET_ZONE} ${full} ${full}`}
       role="img"
       aria-label={label}
       shapeRendering="crispEdges"
       className="block h-auto w-full"
     >
       <rect
-        x={-quiet}
-        y={-quiet}
-        width={size + 2 * quiet}
-        height={size + 2 * quiet}
+        x={-QUIET_ZONE}
+        y={-QUIET_ZONE}
+        width={full}
+        height={full}
         fill="#fff"
       />
-      <path d={path} fill="#0f172a" />
+      <path d={path} fill={QR_DARK} />
     </svg>
   )
+}
+
+// Druckfähiges PNG (ca. 1000 px, ganzzahlige Modulgröße → scharfe Kanten).
+function renderQrPng(value: string): Promise<Blob> {
+  const { count, isDark } = createQrMatrix(value)
+  const full = count + 2 * QUIET_ZONE
+  const scale = Math.max(8, Math.ceil(1000 / full))
+  const canvas = document.createElement('canvas')
+  canvas.width = canvas.height = full * scale
+  const ctx = canvas.getContext('2d')
+  if (!ctx) return Promise.reject(new Error('Canvas nicht verfügbar'))
+  ctx.fillStyle = '#fff'
+  ctx.fillRect(0, 0, canvas.width, canvas.height)
+  ctx.fillStyle = QR_DARK
+  for (let row = 0; row < count; row++) {
+    for (let col = 0; col < count; col++) {
+      if (isDark(row, col)) {
+        ctx.fillRect(
+          (col + QUIET_ZONE) * scale,
+          (row + QUIET_ZONE) * scale,
+          scale,
+          scale,
+        )
+      }
+    }
+  }
+  return new Promise((resolve, reject) =>
+    canvas.toBlob(
+      blob => (blob ? resolve(blob) : reject(new Error('PNG fehlgeschlagen'))),
+      'image/png',
+    ),
+  )
+}
+
+function downloadBlob(blob: Blob, filename: string) {
+  const href = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = href
+  link.download = filename
+  document.body.appendChild(link)
+  link.click()
+  link.remove()
+  window.setTimeout(() => URL.revokeObjectURL(href), 1000)
+}
+
+// Kopiert das Bild in die Zwischenablage. Wo das nicht geht (ältere Browser,
+// kein HTTPS), wird das PNG stattdessen heruntergeladen.
+async function copyQrImage(
+  value: string,
+  filename: string,
+): Promise<'copied' | 'downloaded'> {
+  const canWriteImage =
+    typeof window.ClipboardItem !== 'undefined' &&
+    !!navigator.clipboard?.write &&
+    window.isSecureContext
+  if (canWriteImage) {
+    try {
+      // Safari verlangt, dass ClipboardItem synchron im Klick entsteht;
+      // das Bild darf als Promise nachgereicht werden.
+      await navigator.clipboard.write([
+        new ClipboardItem({ 'image/png': renderQrPng(value) }),
+      ])
+      return 'copied'
+    } catch {
+      // weiter zum Download
+    }
+  }
+  downloadBlob(await renderQrPng(value), filename)
+  return 'downloaded'
 }
 
 function useSidePanelLayout() {
@@ -121,22 +202,38 @@ function ShareQrCard({
   onClose: () => void
   large: boolean
 }) {
-  const [copied, setCopied] = useState(false)
+  const [feedback, setFeedback] = useState<
+    null | 'link' | 'image' | 'downloaded' | 'error'
+  >(null)
 
   useEffect(() => {
-    if (!copied) return
-    const timer = window.setTimeout(() => setCopied(false), 2000)
+    if (!feedback) return
+    const timer = window.setTimeout(() => setFeedback(null), 2200)
     return () => window.clearTimeout(timer)
-  }, [copied])
+  }, [feedback])
 
-  const copy = async () => {
+  const copyLink = async () => {
     try {
       await navigator.clipboard.writeText(url)
-      setCopied(true)
+      setFeedback('link')
     } catch {
       // Zwischenablage nicht verfügbar (z. B. ohne HTTPS) – Link bleibt sichtbar.
+      setFeedback('error')
     }
   }
+
+  const copyImage = async () => {
+    try {
+      const id = url.split('/').pop() ?? 'aufgabe'
+      const result = await copyQrImage(url, `QR-Aufgabe-${id}.png`)
+      setFeedback(result === 'copied' ? 'image' : 'downloaded')
+    } catch {
+      setFeedback('error')
+    }
+  }
+
+  const actionClass =
+    'flex min-w-0 flex-1 basis-[8.5rem] items-center justify-center gap-1.5 rounded-lg bg-white px-2 py-2 text-sm font-medium text-slate-700 shadow-sm transition hover:text-slate-950 active:scale-[0.98] motion-reduce:transform-none'
 
   return (
     <div
@@ -170,21 +267,46 @@ function ShareQrCard({
         </p>
       )}
 
-      <div className="mt-3 flex items-center gap-2 rounded-xl bg-slate-100 p-1 pl-3">
-        <span
-          className="min-w-0 flex-1 truncate text-xs text-slate-600"
+      <div className="mt-3 rounded-xl bg-slate-100 p-1">
+        <div className="flex flex-wrap gap-1">
+          <button type="button" onClick={copyImage} className={actionClass}>
+            <FaIcon
+              icon={
+                feedback === 'image' || feedback === 'downloaded'
+                  ? faCheck
+                  : faImage
+              }
+              className="shrink-0"
+            />
+            <span className="truncate">
+              {feedback === 'image'
+                ? 'Bild kopiert'
+                : feedback === 'downloaded'
+                  ? 'Gespeichert'
+                  : 'QR kopieren'}
+            </span>
+          </button>
+          <button type="button" onClick={copyLink} className={actionClass}>
+            <FaIcon
+              icon={feedback === 'link' ? faCheck : faLink}
+              className="shrink-0"
+            />
+            <span className="truncate">
+              {feedback === 'link' ? 'Link kopiert' : 'Link kopieren'}
+            </span>
+          </button>
+        </div>
+        <div
+          className="truncate px-2 pb-0.5 pt-1.5 text-center text-xs text-slate-500"
           title={url}
+          aria-live="polite"
         >
-          {url.replace(/^https?:\/\//, '')}
-        </span>
-        <button
-          type="button"
-          onClick={copy}
-          className="flex shrink-0 items-center gap-1.5 rounded-lg bg-white px-3 py-1.5 text-sm font-medium text-slate-700 shadow-sm transition hover:text-slate-950"
-        >
-          <FaIcon icon={copied ? faCheck : faCopy} />
-          {copied ? 'Kopiert' : 'Link kopieren'}
-        </button>
+          {feedback === 'error'
+            ? 'Kopieren nicht möglich – bitte Link markieren.'
+            : feedback === 'downloaded'
+              ? 'Bild als PNG heruntergeladen.'
+              : url.replace(/^https?:\/\//, '')}
+        </div>
       </div>
     </div>
   )
