@@ -3291,15 +3291,56 @@ export const navigationData: { [key: number]: Navigation } = {
     shortTitle: 'TG11 - GMT',
     topics: [
       {
-        title: 'test',
+        title: 'Zahlensysteme',
         headerColor: 'medium',
         twColor: 'bg-fuchsia-500',
         skillGroups: [
           {
-            name: 'test',
-            skillExercises: [{ id: 28000 }],
+            name: 'Binärzahlen in Dezimalzahlen umwandeln',
+            skillExercises: [{ id: 29000 }],
           },
-        
+          {
+            name: 'Dezimalzahlen in Binärzahlen umwandeln',
+            skillExercises: [{ id: 29001 }],
+          },
+          {
+            name: 'Hexadezimalzahlen in Dezimalzahlen umwandeln',
+            skillExercises: [{ id: 29002 }],
+          },
+          {
+            name: 'RGB-Farbwerte in Hex-Farbcodes umwandeln',
+            skillExercises: [{ id: 29003 }],
+          },
+        ],
+      },
+      {
+        title: 'Datentiefe und Datenmengen',
+        headerColor: 'medium',
+        twColor: 'bg-fuchsia-500',
+        skillGroups: [
+          {
+            name: 'Datentiefe und Farbtiefe',
+            skillExercises: [{ id: 29004 }],
+          },
+          {
+            name: 'Datenmenge eines Bildes berechnen',
+            skillExercises: [{ id: 29005 }],
+          },
+          {
+            name: 'Megabyte und Mebibyte unterscheiden',
+            skillExercises: [{ id: 29006 }],
+          },
+        ],
+      },
+      {
+        title: 'Auflösung',
+        headerColor: 'medium',
+        twColor: 'bg-fuchsia-500',
+        skillGroups: [
+          {
+            name: 'Pixeldichte (ppi) eines Bildschirms berechnen',
+            skillExercises: [{ id: 29007 }],
+          },
         ],
       },
     ],
@@ -3417,15 +3458,87 @@ export const navigationData: { [key: number]: Navigation } = {
     shortTitle: 'TG-13 Wirtschaftslehre',
     topics: [
       {
-        title: 'test',
+        title: 'Preiskalkulation',
         headerColor: 'medium',
         twColor: 'bg-fuchsia-500',
         skillGroups: [
           {
-            name: 'test',
-            skillExercises: [{ id: 28000 }],
+            name: 'Liefererrabatt und Liefererskonto abziehen',
+            skillExercises: [{ id: 30100 }],
           },
-        
+          {
+            name: 'Bezugspreis mit Mengenrabatt, Skonto und Fracht berechnen',
+            skillExercises: [{ id: 30101 }],
+          },
+          {
+            name: 'Handlungskosten und Gewinn aufschlagen',
+            skillExercises: [{ id: 30102 }],
+          },
+          {
+            name: 'Kundenskonto und Kundenrabatt einrechnen',
+            skillExercises: [{ id: 30103 }],
+          },
+        ],
+      },
+      {
+        title: 'Darlehen und Finanzierung',
+        headerColor: 'medium',
+        twColor: 'bg-fuchsia-500',
+        skillGroups: [
+          {
+            name: 'Kreditwürdigkeit und Kreditfähigkeit unterscheiden',
+            skillExercises: [{ id: 30109 }],
+          },
+          {
+            name: 'Tilgungsplan für ein Ratendarlehen erstellen',
+            skillExercises: [{ id: 30104 }],
+          },
+          {
+            name: 'Tilgungsplan für ein Fälligkeitsdarlehen erstellen',
+            skillExercises: [{ id: 30105 }],
+          },
+          {
+            name: 'Ratendarlehen und Fälligkeitsdarlehen vergleichen',
+            skillExercises: [{ id: 30107 }],
+          },
+          {
+            name: 'Tilgungsplan für ein Annuitätendarlehen erstellen',
+            skillExercises: [{ id: 30106 }],
+          },
+          {
+            name: 'Liquiditätsbelastung beim Leasing berechnen',
+            skillExercises: [{ id: 30108 }],
+          },
+        ],
+      },
+      {
+        title: 'Personalauswahl',
+        headerColor: 'medium',
+        twColor: 'bg-fuchsia-500',
+        skillGroups: [
+          {
+            name: 'Nutzwertanalyse durchführen',
+            skillExercises: [{ id: 30110 }],
+          },
+        ],
+      },
+      {
+        title: 'Markt und Preisbildung',
+        headerColor: 'medium',
+        twColor: 'bg-fuchsia-500',
+        skillGroups: [
+          {
+            name: 'Gesamtangebot, Gesamtnachfrage und Gleichgewicht bestimmen',
+            skillExercises: [{ id: 30111 }],
+          },
+          {
+            name: 'Voraussetzungen des vollkommenen Marktes prüfen',
+            skillExercises: [{ id: 30113 }],
+          },
+          {
+            name: 'Verschiebung von Angebots- und Nachfragekurve',
+            skillExercises: [{ id: 30112 }],
+          },
         ],
       },
     ],

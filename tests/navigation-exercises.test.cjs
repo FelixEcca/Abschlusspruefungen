@@ -116,6 +116,7 @@ test('each course only accepts its training entries and assigned exams', () => {
     6: [9000, 9075],
     15: [21000, 21407],
     25: [26500, 26999],
+    37: [30000, 30099],
   }
   for (const [navigationId, navigation] of Object.entries(navigationData)) {
     const id = Number(navigationId)
@@ -173,6 +174,7 @@ test('exam range boundaries are inclusive and exclude neighboring exercises', ()
     [6, 9000, 9075],
     [15, 21000, 21407],
     [25, 26500, 26999],
+    [37, 30000, 30099],
   ]) {
     assert.equal(isExamExerciseInNavigation(id, first), true)
     assert.equal(isExamExerciseInNavigation(id, last), true)
@@ -199,6 +201,7 @@ test('every numbered examination file is registered and assigned to its own cour
     [6, 'Mathe_AV_Prüfungen'],
     [15, 'Mathe_TG13_gAN_Pruefungen'],
     [25, 'Mec-E_TG13_Prüfungen'],
+    [37, 'Wirtschaft_TG13_Prüfungen'],
   ]) {
     const directory = resolve(root, 'src/content/implementations', folder)
     for (const file of readdirSync(directory)) {

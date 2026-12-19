@@ -8,6 +8,7 @@ const examExerciseRanges: Record<number, { from: number; to: number }[]> = {
   6: [{ from: 9000, to: 9075 }],
   15: [{ from: 21000, to: 21407 }],
   25: [{ from: 26500, to: 26999 }],
+  37: [{ from: 30000, to: 30099 }],
 }
 
 export function isExamExerciseInNavigation(

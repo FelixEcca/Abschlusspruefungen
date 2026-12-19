@@ -752,6 +752,35 @@ import { exercise19500 } from './implementations/AV_BFK_Metall/19500'
 import { exercise27000 } from './implementations/Mathe_Vorbereitungskurs_Techniker/27000'
 import { exercise28001 } from './implementations/AV_BFK_KFZ/28001'
 import { exercise28002 } from './implementations/AV_BFK_KFZ/28002'
+import { exercise29000 } from './implementations/GMT_TGG11_Training/29000'
+import { exercise29001 } from './implementations/GMT_TGG11_Training/29001'
+import { exercise29002 } from './implementations/GMT_TGG11_Training/29002'
+import { exercise29003 } from './implementations/GMT_TGG11_Training/29003'
+import { exercise29004 } from './implementations/GMT_TGG11_Training/29004'
+import { exercise29005 } from './implementations/GMT_TGG11_Training/29005'
+import { exercise29006 } from './implementations/GMT_TGG11_Training/29006'
+import { exercise29007 } from './implementations/GMT_TGG11_Training/29007'
+import { exercise30000 } from './implementations/Wirtschaft_TG13_Prüfungen/30000'
+import { exercise30001 } from './implementations/Wirtschaft_TG13_Prüfungen/30001'
+import { exercise30002 } from './implementations/Wirtschaft_TG13_Prüfungen/30002'
+import { exercise30003 } from './implementations/Wirtschaft_TG13_Prüfungen/30003'
+import { exercise30004 } from './implementations/Wirtschaft_TG13_Prüfungen/30004'
+import { exercise30005 } from './implementations/Wirtschaft_TG13_Prüfungen/30005'
+import { exercise30006 } from './implementations/Wirtschaft_TG13_Prüfungen/30006'
+import { exercise30100 } from './implementations/Wirtschaft_TG13_Training/30100'
+import { exercise30101 } from './implementations/Wirtschaft_TG13_Training/30101'
+import { exercise30102 } from './implementations/Wirtschaft_TG13_Training/30102'
+import { exercise30103 } from './implementations/Wirtschaft_TG13_Training/30103'
+import { exercise30104 } from './implementations/Wirtschaft_TG13_Training/30104'
+import { exercise30105 } from './implementations/Wirtschaft_TG13_Training/30105'
+import { exercise30106 } from './implementations/Wirtschaft_TG13_Training/30106'
+import { exercise30107 } from './implementations/Wirtschaft_TG13_Training/30107'
+import { exercise30108 } from './implementations/Wirtschaft_TG13_Training/30108'
+import { exercise30109 } from './implementations/Wirtschaft_TG13_Training/30109'
+import { exercise30110 } from './implementations/Wirtschaft_TG13_Training/30110'
+import { exercise30111 } from './implementations/Wirtschaft_TG13_Training/30111'
+import { exercise30112 } from './implementations/Wirtschaft_TG13_Training/30112'
+import { exercise30113 } from './implementations/Wirtschaft_TG13_Training/30113'
 import { exercise28000 } from './implementations/AV_BFK_KFZ/28000'
 
 export const exercisesData: { [key: number]: Exercise<any> } = {
@@ -1504,6 +1533,35 @@ export const exercisesData: { [key: number]: Exercise<any> } = {
   28000: exercise28000,
   28001: exercise28001,
   28002: exercise28002,
+  29000: exercise29000,
+  29001: exercise29001,
+  29002: exercise29002,
+  29003: exercise29003,
+  29004: exercise29004,
+  29005: exercise29005,
+  29006: exercise29006,
+  29007: exercise29007,
+  30000: exercise30000,
+  30001: exercise30001,
+  30002: exercise30002,
+  30003: exercise30003,
+  30004: exercise30004,
+  30005: exercise30005,
+  30006: exercise30006,
+  30100: exercise30100,
+  30101: exercise30101,
+  30102: exercise30102,
+  30103: exercise30103,
+  30104: exercise30104,
+  30105: exercise30105,
+  30106: exercise30106,
+  30107: exercise30107,
+  30108: exercise30108,
+  30109: exercise30109,
+  30110: exercise30110,
+  30111: exercise30111,
+  30112: exercise30112,
+  30113: exercise30113,
 }
 
 // import { BlockMath, InlineMath } from 'react-katex'
