@@ -57,6 +57,7 @@ export const exercise20015: Exercise<DATA> = {
   title: 'Grundfunktionen ableiten',
   useCalculator: false,
   duration: 7,
+  test: { answer: 'value', input: 'scribble' },
   originalData: { order: [0, 1, 2, 3, 4, 5, 6, 7], variable: 'x' },
   generator: rng => ({
     order: rng.shuffleArray([0, 1, 2, 3, 4, 5, 6, 7]),

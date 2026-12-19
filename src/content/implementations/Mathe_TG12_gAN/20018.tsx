@@ -51,6 +51,7 @@ export const exercise20018: Exercise<DATA> = {
   title: 'Summen und Differenzen ableiten',
   useCalculator: false,
   duration: 7,
+  test: { answer: 'value', input: 'scribble' },
   originalData: { a: 2, b: -3, c: 4, d: -5, n: 4, order: [0, 1, 2] },
   generator: rng => ({
     a: rng.randomItemFromArray([-3, -1, 0.5, 2, 4]),

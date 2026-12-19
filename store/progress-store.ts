@@ -15,6 +15,14 @@ export interface ExerciseProgress {
   streak?: number     // per-Exercise optional (lassen wir unangetastet)
   mastery?: number
   timeMs?: number
+  test?: ExerciseTestStats
+}
+
+export interface ExerciseTestStats {
+  passes: number
+  fails: number
+  lastResult: 'passed' | 'failed'
+  lastAt: number
 }
 
 export interface Profile {
@@ -277,6 +285,28 @@ export function setExerciseLearningStatus(
 
   saveProfile(cache)
   if (solved && !current.solved) solvedListeners.forEach(fn => fn(id))
+  notify()
+}
+
+/**
+ * Ergebnis eines vollständigen Tests: bestanden → grün (gelöst),
+ * nicht bestanden → gelb (später wiederholen). Nutzt dieselben Status wie das
+ * bisherige Markieren, damit Level, Listen und Lerncoach unverändert greifen.
+ */
+export function recordTestResult(id: ExerciseId, result: 'passed' | 'failed') {
+  ensureExercise(id)
+  const previous = cache.exercises[id].test
+  setExerciseLearningStatus(id, result === 'passed' ? 'solved' : 'later')
+  const current = cache.exercises[id]
+  current.attempts = (current.attempts ?? 0) + 1
+  if (result === 'passed') current.correct = (current.correct ?? 0) + 1
+  current.test = {
+    passes: (previous?.passes ?? 0) + (result === 'passed' ? 1 : 0),
+    fails: (previous?.fails ?? 0) + (result === 'failed' ? 1 : 0),
+    lastResult: result,
+    lastAt: Date.now(),
+  }
+  saveProfile(cache)
   notify()
 }
 

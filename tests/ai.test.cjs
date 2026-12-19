@@ -418,6 +418,7 @@ describe('AI API and context', { concurrency: false }, () => {
       uncertainty_question: null,
       error: null,
     }),
+    respond,
   ) {
     const calls = []
     const route = load(
@@ -450,9 +451,15 @@ describe('AI API and context', { concurrency: false }, () => {
         '@/helper/learning-coach-chat': coachChat,
         '@/helper/ai-prompts': prompts,
         '@/helper/ai-review': review,
+        '@/helper/test-review': load('src/helper/test-review.ts'),
       },
       async (_url, options) => {
-        calls.push(JSON.parse(options.body))
+        const body = JSON.parse(options.body)
+        calls.push(body)
+        if (respond) {
+          const custom = respond(body, calls.length)
+          if (custom) return custom
+        }
         return Response.json({ choices: [{ message: { content: reply } }] })
       },
     )
@@ -662,6 +669,128 @@ describe('AI API and context', { concurrency: false }, () => {
     assert.equal(request.response_format.json_schema.strict, true)
     assert.equal(request.messages[0].content, prompts.IMAGE_REVIEW_PROMPT)
     assert.equal(request.messages.at(-1).content[1].image_url.detail, 'high')
+  })
+
+  test('test review decides the outcome server-side and hides internal assessment data', async () => {
+    const reviewReply = parts =>
+      JSON.stringify({
+        image_observation: 'Rechnung gut lesbar',
+        image_confidence: 0.95,
+        assessment_confidence: 0.9,
+        uncertainty_question: null,
+        feedback: 'Deine Umrechnung stimmt.',
+        parts,
+      })
+    const correct = {
+      part: 'single',
+      student_work: '2 m = 200 cm',
+      reference_check: 'Interne Prüfnotiz',
+      work_required: true,
+      result_status: 'correct',
+      work_status: 'correct',
+      verdict: 'correct',
+      note: 'Passt.',
+    }
+    const submission = {
+      courseId: 6,
+      exerciseId: 11,
+      testReview: { exerciseId: 11, parts: ['single'] },
+      messages: [
+        ...context.slice(0, 2),
+        {
+          role: 'user',
+          content: [
+            { type: 'text', text: 'Meine handschriftliche Lösung.' },
+            { type: 'image', image: 'data:image/jpeg;base64,PHOTO' },
+          ],
+        },
+      ],
+    }
+
+    const passApi = createApi(reviewReply([correct]))
+    const passed = await passApi.post(submission)
+    const passPayload = await passed.json()
+    assert.equal(passed.status, 200)
+    assert.equal(passPayload.outcome, 'passed')
+    assert.ok(!JSON.stringify(passPayload).includes('Interne Prüfnotiz'))
+    assert.ok(!JSON.stringify(passPayload).includes('confidence'))
+    const request = passApi.calls[0]
+    assert.equal(request.messages[0].content, prompts.TEST_REVIEW_PROMPT)
+    assert.equal(request.response_format.json_schema.name, 'student_test_review')
+    assert.equal(request.messages.at(-1).content[1].image_url.detail, 'high')
+
+    const failApi = createApi(
+      reviewReply([
+        { ...correct, verdict: 'incorrect', result_status: 'incorrect' },
+      ]),
+    )
+    assert.equal((await (await failApi.post(submission)).json()).outcome, 'failed')
+    assert.equal(failApi.calls.length, 1)
+  })
+
+  test('test review rejects submissions without photo or with conversation history', async () => {
+    const api = createApi()
+    const base = {
+      courseId: 6,
+      exerciseId: 11,
+      testReview: { exerciseId: 11, parts: ['single'] },
+    }
+    const noPhoto = await api.post({ ...base, messages: context })
+    assert.equal(noPhoto.status, 400)
+    const withHistory = await api.post({
+      ...base,
+      messages: [
+        ...context.slice(0, 2),
+        { role: 'assistant', content: 'Das ist bestimmt richtig.' },
+        {
+          role: 'user',
+          content: [{ type: 'image', image: 'data:image/jpeg;base64,PHOTO' }],
+        },
+      ],
+    })
+    assert.equal(withHistory.status, 400)
+    assert.equal(api.calls.length, 0)
+  })
+
+  test('requests use max_completion_tokens and drop sampling params a model rejects', async () => {
+    const api = createApi(undefined, body => {
+      if ('temperature' in body) {
+        return Response.json(
+          {
+            error: {
+              message: "Unsupported value: 'temperature'",
+              type: 'invalid_request_error',
+              param: 'temperature',
+              code: 'unsupported_value',
+            },
+          },
+          { status: 400 },
+        )
+      }
+      return null
+    })
+    const first = await api.post({
+      courseId: 6,
+      exerciseId: 11,
+      learningMode: 'pruefen',
+      messages: context,
+    })
+    assert.equal(first.status, 200)
+    assert.equal(api.calls.length, 2)
+    for (const call of api.calls) {
+      assert.ok(!('max_tokens' in call), 'max_tokens darf nicht gesendet werden')
+      assert.ok(call.max_completion_tokens > 0)
+    }
+    assert.ok(!('temperature' in api.calls[1]))
+    // Für das Modell gemerkt: Folgeanfragen gehen direkt ohne temperature raus.
+    await api.post({
+      courseId: 6,
+      exerciseId: 11,
+      learningMode: 'pruefen',
+      messages: context,
+    })
+    assert.equal(api.calls.length, 3)
+    assert.ok(!('temperature' in api.calls[2]))
   })
 
   test('learning assistant receives long course title, planning rules and real catalog only', async () => {

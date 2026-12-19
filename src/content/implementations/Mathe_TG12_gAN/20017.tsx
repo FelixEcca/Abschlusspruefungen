@@ -45,6 +45,7 @@ export const exercise20017: Exercise<DATA> = {
   title: 'Ableiten mit konstanten Faktoren',
   useCalculator: false,
   duration: 6,
+  test: { answer: 'value', input: 'scribble' },
   originalData: { kinds: [0, 1, 3, 4], factors: [4, -3, 0.5, 2], n: 4 },
   generator: rng => ({
     kinds: rng.shuffleArray([0, 1, 2, 3, 4, 5]).slice(0, 4),

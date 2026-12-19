@@ -19,6 +19,7 @@ export const exercise20019: Exercise<DATA> = {
   title: 'Geraden und Konstanten ableiten',
   useCalculator: false,
   duration: 4,
+  test: { answer: 'value', input: 'scribble' },
   originalData: {
     slopes: [3, -0.5],
     intercepts: [-4, 2],

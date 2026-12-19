@@ -98,6 +98,7 @@ export const exercise20013: Exercise<DATA> = {
   title: 'Hoch-, Tief- und Wendepunkte erkennen',
   useCalculator: false,
   duration: 5,
+  test: { answer: 'value', input: 'scribble' },
   originalData: { order: [0, 1, 2], h: 0, k: 1, orientation: 1, tilt: 0.6 },
   generator: rng => ({
     order: rng.shuffleArray([0, 1, 2]),

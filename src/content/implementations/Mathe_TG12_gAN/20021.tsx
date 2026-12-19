@@ -32,6 +32,7 @@ export const exercise20021: Exercise<DATA> = {
   title: 'Innere, äußere und verkettete Funktionen',
   useCalculator: false,
   duration: 7,
+  test: { answer: 'value', input: 'scribble' },
   originalData: { readKind: 0, composeKind: 1, a: 2, b: -3, c: -2, d: 1, n: 4 },
   generator: rng => ({
     readKind: rng.randomIntBetween(0, 5),

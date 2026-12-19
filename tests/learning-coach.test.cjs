@@ -721,6 +721,7 @@ describe('Learning coach dialogue', { concurrency: false }, () => {
         '@/helper/learning-coach-chat': chatModel,
         '@/helper/ai-prompts': load('src/helper/ai-prompts.ts'),
         '@/helper/ai-review': load('src/helper/ai-review.ts'),
+        '@/helper/test-review': load('src/helper/test-review.ts'),
       },
       fetch,
     )
@@ -806,7 +807,7 @@ describe('Learning coach dialogue', { concurrency: false }, () => {
       learningCoach: { courseId: 6 },
     })
     assert.equal(result.status, 200)
-    assert.deepEqual(models, ['gpt-5.6-luna', 'gpt-5.6-luna', 'gpt-4o'])
+    assert.deepEqual(models, ['gpt-6-luna', 'gpt-6-luna', 'gpt-4o'])
     assert.equal((await result.json()).exerciseId, null)
   })
 

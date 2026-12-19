@@ -11,6 +11,7 @@ import {
 import { exercisesData } from '@/content/exercises'
 import { extractor } from './extractor/extractor'
 import { makePost } from '@/helper/make-post'
+import { drawScribbleGrid } from '@/helper/scribble-grid'
 import { htmlToPromptText } from '@/helper/ai-context'
 import { normalizeMathForMarkdown } from '@/helper/markdown-math'
 import { PlayerProfileStore } from '../../../store/player-profile-store'
@@ -101,6 +102,9 @@ function drawStrokesToCanvas(
   if (options?.whiteBackground) {
     ctx.fillStyle = '#ffffff'
     ctx.fillRect(0, 0, canvas.width, canvas.height)
+  } else {
+    // Karierte Hilfslinien nur in der Anzeige; der Export bleibt ohne Raster.
+    drawScribbleGrid(ctx, canvas.width, canvas.height, dpr)
   }
 
   ctx.setTransform(1, 0, 0, 1, 0, 0)

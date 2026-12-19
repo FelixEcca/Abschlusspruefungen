@@ -5,6 +5,7 @@ import { FaIcon } from '../ui/FaIcon'
 import {
   faArrowLeft,
   faArrowRight,
+  faBookOpen,
   faCamera,
   faClipboardCheck,
   faCommentDots,
@@ -162,6 +163,13 @@ const HUMOR_CONTEXTS = [
   'Sprechende Schulsachen auf einem chaotischen Klassenausflug',
 ] as const
 
+// Der Rundgang endet mit einem echten Tipp; dessen Start/Ende meldet der Chat.
+const TUTORIAL_DEMO_MODE: LearningMode = 'tipp'
+
+// Hilfe-Übersicht: drei klare Wege statt aller Modi. Leicht/schwer/Humor
+// bleiben technisch erhalten, werden aber nicht mehr angeboten.
+const HELP_MODES: LearningMode[] = ['tipp', 'schritt', 'erklaeren']
+
 function shuffleHumorContexts(previous?: string) {
   const contexts = [...HUMOR_CONTEXTS]
 
@@ -189,16 +197,22 @@ function getModeCardCopy(mode: LearningMode) {
     case 'schritt':
       return {
         title: 'Schritt für Schritt',
-        intro: 'Hilfe bekommen und verstehen',
+        intro: 'Wir gehen die Aufgabe gemeinsam durch',
       }
     case 'tipp':
-      return { title: 'Tipp bekommen', intro: '' }
+      return {
+        title: 'Tipp',
+        intro: 'Ein Denkanstoß, ohne die Lösung zu verraten',
+      }
     case 'humor':
       return { title: 'Lustige Aufgaben', intro: 'Eine Aufgabe zum Schmunzeln' }
     case 'pruefen':
       return { title: 'Lösungsweg prüfen', intro: 'Feedback zu deiner Lösung' }
     case 'erklaeren':
-      return { title: 'Lösung verstehen' }
+      return {
+        title: 'Erklär mir die Lösung',
+        intro: 'Vollständiger Weg mit Begründung',
+      }
   }
 }
 
@@ -274,7 +288,9 @@ function ModeCard(props: {
             ? faCommentDots
             : props.mode === 'humor'
               ? faFaceLaughBeam
-              : faClipboardCheck
+              : props.mode === 'erklaeren'
+                ? faBookOpen
+                : faClipboardCheck
 
   return (
     <button
@@ -287,10 +303,15 @@ function ModeCard(props: {
         <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-blue-100 text-blue-700 transition group-hover:bg-blue-600 group-hover:text-white">
           <FaIcon icon={icon} className="h-3.5 w-3.5" />
         </div>
-        <div
-          className={`${styles.modeTitle} text-sm font-semibold leading-4 text-slate-900`}
-        >
-          {copy.title}
+        <div className={`${styles.modeTitle} min-w-0`}>
+          <div className="text-sm font-semibold leading-4 text-slate-900">
+            {copy.title}
+          </div>
+          {copy.intro && (
+            <div className="mt-0.5 text-xs leading-snug text-slate-600">
+              {copy.intro}
+            </div>
+          )}
         </div>
         <span className={`${styles.modeArrow} text-slate-300`}>
           <FaIcon icon={faArrowRight} className="h-3 w-3" />
@@ -453,6 +474,13 @@ export function ChatOverlay({ mobileHeightVh }: { mobileHeightVh: number }) {
   const conversationKeyRef = useRef('')
   const resetConversationRef = useRef<(keepMode?: boolean) => void>(() => {})
   const startModeRef = useRef<(selectedMode: LearningMode) => void>(() => {})
+  const startWithSubmissionRef = useRef<
+    (
+      mode: 'tipp' | 'schritt',
+      submission?: { images: string[]; feedback: string | null },
+    ) => void
+  >(() => {})
+  const [freeQuestion, setFreeQuestion] = useState('')
   const submitReplyRef = useRef<
     (
       text: string,
@@ -762,7 +790,8 @@ export function ChatOverlay({ mobileHeightVh }: { mobileHeightVh: number }) {
     extraUserMessageId?: string,
   ) => {
     if (!taskContext || !solutionReferenceContext) {
-      if (selectedMode === 'humor') notifyTutorial('chat-humor-failed')
+      if (selectedMode === TUTORIAL_DEMO_MODE)
+        notifyTutorial('chat-demo-failed')
       return
     }
 
@@ -890,7 +919,8 @@ export function ChatOverlay({ mobileHeightVh }: { mobileHeightVh: number }) {
         ExerciseViewStore.update(s => {
           s.chatPending = false
         })
-        if (selectedMode === 'humor') notifyTutorial('chat-humor-ready')
+        if (selectedMode === TUTORIAL_DEMO_MODE)
+          notifyTutorial('chat-demo-ready')
       }
     } catch (error: any) {
       if (error?.name === 'AbortError' || requestSeqRef.current !== requestId)
@@ -916,7 +946,8 @@ export function ChatOverlay({ mobileHeightVh }: { mobileHeightVh: number }) {
         ExerciseViewStore.update(s => {
           s.chatPending = false
         })
-        if (selectedMode === 'humor') notifyTutorial('chat-humor-failed')
+        if (selectedMode === TUTORIAL_DEMO_MODE)
+          notifyTutorial('chat-demo-failed')
       }
     }
   }
@@ -967,10 +998,67 @@ export function ChatOverlay({ mobileHeightVh }: { mobileHeightVh: number }) {
   const startMode = (selectedMode: LearningMode) => {
     resetConversation(false)
     setMode(selectedMode)
-    if (selectedMode === 'humor') notifyTutorial('chat-humor-started')
+    if (selectedMode === TUTORIAL_DEMO_MODE) notifyTutorial('chat-demo-started')
     beginModeConversation(selectedMode)
   }
   startModeRef.current = startMode
+
+  // Freie Frage aus der Übersicht: als Dialog (Schritt-Modus) beantworten.
+  const askFreeQuestion = (text: string) => {
+    const value = text.trim()
+    if (!value || pending) return
+    resetConversation(false)
+    setMode('schritt')
+    setFreeQuestion('')
+    const userMessage: ChatMessage = {
+      id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+      role: 'user',
+      content: value,
+      createdAt: Date.now(),
+    }
+    ExerciseViewStore.update(s => {
+      s.chatMessages = [userMessage]
+    })
+    void sendToAI('schritt', [], value, null, userMessage.id)
+  }
+
+  // Hilfe aus „Antwort prüfen“: Abgabe und Rückmeldung als Kontext mitgeben.
+  const startWithSubmission = (
+    selectedMode: 'tipp' | 'schritt',
+    submission?: { images: string[]; feedback: string | null },
+  ) => {
+    resetConversation(false)
+    setMode(selectedMode)
+    const now = Date.now()
+    const context: ChatMessage[] = []
+    submission?.images.slice(0, 4).forEach((src, index) => {
+      context.push({
+        id: `${now}-abgabe-${index}`,
+        role: 'user',
+        content: index === 0 ? 'Meine Abgabe bei „Antwort prüfen“.' : '',
+        createdAt: now,
+        attachment: { kind: 'image', src, name: `Abgabe ${index + 1}` },
+      })
+    })
+    if (submission?.feedback) {
+      context.push({
+        id: `${now}-rueckmeldung`,
+        role: 'assistant',
+        content: submission.feedback,
+        createdAt: now,
+      })
+    }
+    ExerciseViewStore.update(s => {
+      s.chatMessages = context
+    })
+    const starter =
+      getLearningCopy(selectedMode).starter +
+      (context.length
+        ? ' Knüpfe an meine eingereichte Lösung und die Rückmeldung dazu an, besonders an den genannten Fehler.'
+        : '')
+    void sendToAI(selectedMode, context, starter)
+  }
+  startWithSubmissionRef.current = startWithSubmission
 
   const submitReply = (
     text: string,
@@ -1152,6 +1240,13 @@ export function ChatOverlay({ mobileHeightVh }: { mobileHeightVh: number }) {
     )
       return
     if ('kind' in queuedChatSubmission) {
+      if (queuedChatSubmission.kind === 'start-mode') {
+        startWithSubmissionRef.current(
+          queuedChatSubmission.mode,
+          queuedChatSubmission.submission,
+        )
+        return
+      }
       startModeRef.current('erklaeren')
       return
     }
@@ -1261,7 +1356,8 @@ export function ChatOverlay({ mobileHeightVh }: { mobileHeightVh: number }) {
               className="flex h-10 w-10 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-700 shadow-sm transition hover:bg-slate-100 active:scale-95"
               onClick={() => {
                 resetConversation(true)
-                if (mode === 'humor') notifyTutorial('chat-humor-started')
+                if (mode === TUTORIAL_DEMO_MODE)
+                  notifyTutorial('chat-demo-started')
                 beginModeConversation(mode)
               }}
               aria-label="Modus neu starten"
@@ -1276,19 +1372,39 @@ export function ChatOverlay({ mobileHeightVh }: { mobileHeightVh: number }) {
             <div data-chat-welcome="true" className={styles.welcome}>
               <Gisela animated className={styles.welcomeGisela} />
               <div className={styles.welcomeBubble}>
-                <h2>Wie kann ich dir helfen?</h2>
+                <h2>Wobei soll ich helfen?</h2>
               </div>
             </div>
-            <div
-              data-tutorial="chat-modes"
-              className={`${styles.modeGrid} grid grid-cols-2 gap-2`}
-            >
-              <ModeCard mode="leicht" onClick={startMode} />
-              <ModeCard mode="schwer" onClick={startMode} />
-              <ModeCard mode="schritt" onClick={startMode} />
-              <ModeCard mode="tipp" onClick={startMode} />
-              <ModeCard mode="humor" onClick={startMode} />
-              <ModeCard mode="pruefen" onClick={startMode} />
+            <div data-tutorial="chat-modes" className="grid grid-cols-1 gap-2">
+              {HELP_MODES.map(helpMode => (
+                <ModeCard key={helpMode} mode={helpMode} onClick={startMode} />
+              ))}
+              <form
+                className="flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 py-1 pl-3 pr-1"
+                onSubmit={event => {
+                  event.preventDefault()
+                  askFreeQuestion(freeQuestion)
+                }}
+              >
+                <label htmlFor="gisela-free-question" className="sr-only">
+                  Eigene Frage an Gisela
+                </label>
+                <input
+                  id="gisela-free-question"
+                  value={freeQuestion}
+                  onChange={event => setFreeQuestion(event.target.value)}
+                  placeholder="Eigene Frage an Gisela …"
+                  className="min-w-0 flex-1 bg-transparent py-1.5 text-sm text-slate-900 outline-none placeholder:text-slate-500"
+                />
+                <button
+                  type="submit"
+                  disabled={!freeQuestion.trim()}
+                  aria-label="Frage senden"
+                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-blue-600 text-white transition hover:bg-blue-700 disabled:bg-slate-300"
+                >
+                  <FaIcon icon={faPaperPlane} className="h-3.5 w-3.5" />
+                </button>
+              </form>
             </div>
           </div>
         ) : (

@@ -26,6 +26,7 @@ export const exercise20016: Exercise<DATA> = {
   title: 'Potenzen ableiten',
   useCalculator: false,
   duration: 5,
+  test: { answer: 'value', input: 'scribble' },
   originalData: { exponents: [5, -3, 0.5] },
   generator: rng => ({
     exponents: [

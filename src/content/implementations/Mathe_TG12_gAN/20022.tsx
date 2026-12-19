@@ -111,6 +111,7 @@ export const exercise20022: Exercise<DATA> = {
   title: 'Verkettete Funktionen ableiten',
   useCalculator: false,
   duration: 10,
+  test: { answer: 'value', input: 'scribble' },
   originalData: { kinds: [0, 1, 3, 4], a: 2, b: 1, degree: 1, n: 3 },
   generator: rng => {
     const kinds = rng.shuffleArray([0, 1, 2, 3, 4, 5]).slice(0, 4)

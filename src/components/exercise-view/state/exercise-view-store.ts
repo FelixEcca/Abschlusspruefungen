@@ -28,6 +28,35 @@ export type ChatMessage = {
   }
 }
 
+export type TestPhase =
+  | 'solving'
+  | 'checking'
+  | 'retake'
+  | 'round-passed'
+  | 'passed'
+  | 'failed'
+  | 'error'
+
+export type TestSession = {
+  /** 'test': zählt (Markierung, Iterationen); 'practice': „Antwort prüfen“ beim Üben. */
+  mode: 'test' | 'practice'
+  exerciseId: number
+  required: number
+  /** Aktuelle Variante, beginnend bei 1. */
+  round: number
+  phase: TestPhase
+  photos: { id: string; src: string }[]
+  retakes: number
+  feedback: string | null
+  question: string | null
+  missingParts: string[]
+  error: string | null
+  /** Bereits gezeigte Datensätze (vor dem Test und je Runde): nie wiederholen. */
+  usedData: object[]
+  /** Beim Start direkt dieses Werkzeug öffnen (einmalig, dann null). */
+  autoOpen?: 'camera' | 'scribble' | null
+}
+
 export type IExerciseViewStore = {
   skill: any
   id: number
@@ -44,6 +73,9 @@ export type IExerciseViewStore = {
   needReset: boolean
   needReset2: boolean
 
+  // Test-Modus (null = kein Test aktiv)
+  test: TestSession | null
+
   // Chat
   chatMessages: ChatMessage[]
   chatPending: boolean
@@ -59,6 +91,13 @@ export type IExerciseViewStore = {
         }
       }
     | { id: string; kind: 'solution-explanation' }
+    | {
+        id: string
+        kind: 'start-mode'
+        mode: 'tipp' | 'schritt'
+        /** Abgabe und Rückmeldung aus „Antwort prüfen“ als Gesprächskontext. */
+        submission?: { images: string[]; feedback: string | null }
+      }
     | null
 }
 
@@ -77,6 +116,7 @@ export const ExerciseViewStore = new Store<IExerciseViewStore>({
   navIndicatorExternalUpdate: -1,
   chatOverlay: null,
   toHome: false,
+  test: null,
 
   chatMessages: [],
   chatPending: false,

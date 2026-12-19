@@ -120,6 +120,7 @@ export const exercise20014: Exercise<DATA> = {
   title: 'Graph und Ableitungsgraph zuordnen',
   useCalculator: false,
   duration: 5,
+  test: { answer: 'value', input: 'scribble' },
   originalData: { kind: 0, a: 1, b: -1, c: 1, order: [1, 2, 0] },
   generator: rng => ({
     kind: rng.randomIntBetween(0, 3),

@@ -44,6 +44,7 @@ export const exercise20026: Exercise<DATA> = {
   title: 'Bestand und momentane Änderungsrate unterscheiden',
   useCalculator: false,
   duration: 6,
+  test: { answer: 'work', input: 'camera' },
   generator(rng) {
     const form = rng.randomItemFromArray(['linear', 'quadratisch', 'wechselnd'])
     const v = rng.randomItemFromArray([-1, 1])

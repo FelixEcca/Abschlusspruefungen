@@ -1,6 +1,32 @@
 import { ReactNode } from 'react'
 import { Rng } from '../helper/rng'
 
+/**
+ * Test-Modus einer Aufgabe. Der Autor legt fest, wie viele neue Varianten in
+ * Folge bestanden werden müssen. Ohne Angabe gelten 2 Iterationen.
+ * disabled: true für Aufgaben, die sich per Foto nicht verlässlich prüfen
+ * lassen (z. B. Zeichnungen, Konstruktionen, offene Begründungen).
+ */
+export interface ExerciseTestConfig {
+  iterations?: number
+  disabled?: boolean
+  /**
+   * Was die SuS abgeben sollen (Standard für alle Teilaufgaben):
+   * 'value' nur das Ergebnis (Scribble), 'work' Ergebnis mit Rechenweg
+   * (Kamera, Standard), 'drawing' Zeichnung/Skizze (Kamera),
+   * 'explanation' Erklärung in Worten (Scribble).
+   */
+  answer?: 'value' | 'work' | 'drawing' | 'explanation'
+  /** Werkzeug überschreiben, falls das Standardwerkzeug nicht passt. */
+  input?: 'camera' | 'scribble'
+}
+
+/** Abweichendes Antwortformat für eine einzelne Teilaufgabe. */
+export interface SubtaskTestConfig {
+  answer?: ExerciseTestConfig['answer']
+  input?: ExerciseTestConfig['input']
+}
+
 export interface SingleExercise<T = unknown> {
   title: string
   source?: string
@@ -16,6 +42,7 @@ export interface SingleExercise<T = unknown> {
   solution: (props: { data: T }) => JSX.Element
   example?: () => JSX.Element
   correctionHints?: (props: { data: T }) => JSX.Element
+  test?: ExerciseTestConfig
 }
 
 export interface ExerciseWithSubtasks<T = unknown> {
@@ -28,6 +55,7 @@ export interface ExerciseWithSubtasks<T = unknown> {
   exampleData?: T
   generator: (rng: Rng) => T
   constraint?: (props: { data: T; rng: Rng }) => boolean
+  test?: ExerciseTestConfig
   intro: (props: { data: T }) => JSX.Element | null
   tasks: {
     points?: number
@@ -38,6 +66,7 @@ export interface ExerciseWithSubtasks<T = unknown> {
     solution: (props: { data: T }) => JSX.Element
     example?: () => JSX.Element
     correctionHints?: (props: { data: T }) => JSX.Element
+    test?: SubtaskTestConfig
   }[]
 }
 
