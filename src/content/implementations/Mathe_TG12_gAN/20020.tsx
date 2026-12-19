@@ -61,6 +61,7 @@ export const exercise20020: Exercise<DATA> = {
   title: 'Produkte ableiten',
   useCalculator: false,
   duration: 9,
+  test: { answer: 'value', input: 'scribble' },
   originalData: { kinds: [0, 1, 2], a: 2, b: -1, n: 3 },
   generator: rng => ({
     kinds: rng.shuffleArray([0, 1, 2, 3]).slice(0, 3),

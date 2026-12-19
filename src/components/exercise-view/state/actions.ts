@@ -23,6 +23,7 @@ export function setupExercise(
   const exercisePages = pages ?? defaultExercisePages(content)
   ExerciseViewStore.update(s => {
     s.id = id
+    s.test = null
     s.seed = generateSeed()
     s.data = generateData(id, s.seed, content, true) as object
     if (PlayerProfileStore.getRawState().original && !skill && !toHome) {

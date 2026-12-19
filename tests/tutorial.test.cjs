@@ -76,12 +76,13 @@ describe('Onboarding flow', { concurrency: false }, () => {
     }
     assert.equal(state.status, 'completed')
     assert.ok(!visited.includes('chat-retry'))
-    assert.deepEqual(visited.slice(-7), [
-      'chat-view',
-      'chat-review',
-      'chat-back',
+    assert.deepEqual(visited.slice(-8), [
+      'check-open',
+      'check-view',
+      'check-close',
+      'chat-open',
       'chat-options',
-      'chat-humor',
+      'chat-tip',
       'chat-wait',
       'finish',
     ])
@@ -95,32 +96,32 @@ describe('Onboarding flow', { concurrency: false }, () => {
     let state = {
       version: 1,
       courseId: 1,
-      step: 'chat-humor',
+      step: 'chat-tip',
       status: 'active',
     }
-    state = advanceTutorial(state, plan, 'chat-humor-started')
+    state = advanceTutorial(state, plan, 'chat-demo-started')
     assert.equal(state.step, 'chat-wait')
     assert.equal(advanceTutorial(state, plan, 'next'), state)
-    state = advanceTutorial(state, plan, 'chat-humor-failed')
+    state = advanceTutorial(state, plan, 'chat-demo-failed')
     assert.equal(state.step, 'chat-retry')
     assert.equal(advanceTutorial(state, plan, 'next'), state)
-    assert.equal(advanceTutorial(state, plan, 'chat-humor-ready'), state)
-    state = advanceTutorial(state, plan, 'chat-humor-started')
+    assert.equal(advanceTutorial(state, plan, 'chat-demo-ready'), state)
+    state = advanceTutorial(state, plan, 'chat-demo-started')
     assert.equal(state.step, 'chat-wait')
     const back = advanceTutorial(state, plan, 'chat-overview-open')
     assert.equal(back.step, 'chat-options')
-    assert.equal(advanceTutorial(back, plan, 'chat-humor-ready'), back)
+    assert.equal(advanceTutorial(back, plan, 'chat-demo-ready'), back)
     assert.equal(
-      advanceTutorial(back, plan, 'chat-humor-started').step,
+      advanceTutorial(back, plan, 'chat-demo-started').step,
       'chat-wait',
     )
-    state = advanceTutorial(state, plan, 'chat-humor-ready')
+    state = advanceTutorial(state, plan, 'chat-demo-ready')
     assert.equal(state.step, 'finish')
     assert.equal(state.status, 'active')
     assert.equal(advanceTutorial(state, plan, 'next').status, 'completed')
   })
 
-  test('tutorial pointerdown does not close the mark menu before Weiter advances to Scribble', () => {
+  test('tutorial pointerdown does not close the test menu before Weiter advances to Antwort prüfen', () => {
     const React = require('react')
     const plan = buildTutorialPlan(1, navigation, catalog, isExam)
     let state = { version: 1, courseId: 1, step: 'mark-menu', status: 'active' }
@@ -215,7 +216,7 @@ describe('Onboarding flow', { concurrency: false }, () => {
       'The highlighted menu must survive pointerdown on Weiter',
     )
     button.props.onClick()
-    assert.equal(state.step, 'scribble-open')
+    assert.equal(state.step, 'check-open')
     assert.equal(plan.steps.find(step => step.id === state.step).section, 7)
   })
 
@@ -240,7 +241,7 @@ describe('Onboarding flow', { concurrency: false }, () => {
     assert.equal(resumeTutorial(state).step, 'solution-open')
     assert.equal(
       resumeTutorial({ ...state, step: 'scribble-view' }).step,
-      'scribble-open',
+      'check-open',
     )
     assert.equal(
       resumeTutorial({ ...state, step: 'mark-menu' }).step,
@@ -473,7 +474,7 @@ describe(
         '@/components/onboarding/TutorialProvider': {
           useTutorial: () => ({
             notifyTutorial: event => events.push(event),
-            stepId: 'chat-humor',
+            stepId: 'chat-tip',
           }),
         },
       }
@@ -553,14 +554,16 @@ describe(
       assert.ok(welcome())
       assert.equal(
         chat.find(welcome(), node => node.type === 'h2').props.children,
-        'Wie kann ich dir helfen?',
+        'Wobei soll ich helfen?',
       )
       assert.ok(chat.find(welcome(), node => node.props.animated === true))
-      chat.start('pruefen')
+      chat.start('schritt')
       assert.equal(welcome(), undefined)
       chat.click('chat-back')
       assert.ok(welcome())
-      assert.equal(chat.requests.length, 0)
+      // Schritt für Schritt startet sofort; „Zurück“ bricht die Anfrage ab.
+      assert.equal(chat.requests.length, 1)
+      assert.equal(chat.requests[0].signal.aborted, true)
     })
 
     test('Gisela stays thoughtful during streaming and stops thinking after completion', async () => {
@@ -579,7 +582,7 @@ describe(
         chat.find(chat.render(), node => node.props.role === 'status'),
         undefined,
       )
-      chat.start('humor')
+      chat.start('tipp')
       const status = () =>
         chat.find(chat.render(), node => node.props.role === 'status')
       assert.ok(status())
@@ -690,7 +693,7 @@ describe(
             )
           : new Response('Die Lösung erklärt.')
       })
-      chat.start('humor')
+      chat.start('tipp')
       await flush()
       chat.state.pages = [{ index: 'single' }]
       chat.state.queuedChatSubmission = {
@@ -708,7 +711,7 @@ describe(
       )
       const payload = JSON.parse(chat.requests[1].body)
       assert.ok(!payload.messages.at(-1).content.includes('Teilaufgabe'))
-      assert.ok(!chat.events.includes('chat-humor-ready'))
+      assert.ok(!chat.events.includes('chat-demo-ready'))
     })
 
     test('scribble submissions still open the review mode with the image', async () => {
@@ -748,7 +751,7 @@ describe(
       assert.equal(chat.state.chatPending, false)
     })
 
-    test('humor signals completion only after the full answer has streamed', async () => {
+    test('the tutorial tip signals completion only after the full answer has streamed', async () => {
       let stream
       const chat = createChat(
         async () =>
@@ -760,12 +763,12 @@ describe(
             }),
           ),
       )
-      chat.start('humor')
-      assert.deepEqual(chat.events, ['chat-humor-started'])
+      chat.start('tipp')
+      assert.deepEqual(chat.events, ['chat-demo-started'])
       assert.equal(chat.state.chatPending, true)
       assert.equal(chat.requests[0].url, '/api/va89kjds')
       const payload = JSON.parse(chat.requests[0].body)
-      assert.equal(payload.learningMode, 'humor')
+      assert.equal(payload.learningMode, 'tipp')
       assert.equal(payload.stream, true)
       assert.ok(
         payload.messages.some(message =>
@@ -774,14 +777,14 @@ describe(
       )
       stream.enqueue(new TextEncoder().encode('Ein Roboter sammelt '))
       await flush()
-      assert.deepEqual(chat.events, ['chat-humor-started'])
+      assert.deepEqual(chat.events, ['chat-demo-started'])
       assert.equal(chat.state.chatPending, true)
       stream.enqueue(
         new TextEncoder().encode('3 und 4 Akkus. Wie viele sind es?'),
       )
       stream.close()
       await flush()
-      assert.deepEqual(chat.events, ['chat-humor-started', 'chat-humor-ready'])
+      assert.deepEqual(chat.events, ['chat-demo-started', 'chat-demo-ready'])
       assert.equal(chat.state.chatPending, false)
       assert.equal(
         chat.state.chatMessages.at(-1).content,
@@ -800,25 +803,22 @@ describe(
             )
           : new Response('Eine neue Übung: Berechne 3 + 4.')
       })
-      chat.start('humor')
+      chat.start('tipp')
       await flush()
-      assert.deepEqual(chat.events, ['chat-humor-started', 'chat-humor-failed'])
+      assert.deepEqual(chat.events, ['chat-demo-started', 'chat-demo-failed'])
       assert.equal(chat.state.chatPending, false)
       chat.click('chat-restart')
       await flush()
       assert.deepEqual(chat.events, [
-        'chat-humor-started',
-        'chat-humor-failed',
-        'chat-humor-started',
-        'chat-humor-ready',
+        'chat-demo-started',
+        'chat-demo-failed',
+        'chat-demo-started',
+        'chat-demo-ready',
       ])
       const empty = createChat(async () => new Response('   '))
-      empty.start('humor')
+      empty.start('tipp')
       await flush()
-      assert.deepEqual(empty.events, [
-        'chat-humor-started',
-        'chat-humor-failed',
-      ])
+      assert.deepEqual(empty.events, ['chat-demo-started', 'chat-demo-failed'])
     })
 
     test('returning to modes cancels generation and ignores late chunks or errors', async () => {
@@ -833,7 +833,7 @@ describe(
             }),
           ),
       )
-      chat.start('humor')
+      chat.start('tipp')
       await flush()
       chat.click('chat-back')
       assert.equal(chat.requests[0].signal.aborted, true)
@@ -842,10 +842,7 @@ describe(
       stream.enqueue(new TextEncoder().encode('Diese Antwort kommt zu spät.'))
       stream.close()
       await flush()
-      assert.deepEqual(chat.events, [
-        'chat-humor-started',
-        'chat-overview-open',
-      ])
+      assert.deepEqual(chat.events, ['chat-demo-started', 'chat-overview-open'])
       assert.deepEqual(chat.state.chatMessages, [])
       let reject
       const failed = createChat(
@@ -854,30 +851,36 @@ describe(
             reject = rejectRequest
           }),
       )
-      failed.start('humor')
+      failed.start('tipp')
       failed.click('chat-back')
       reject(new Error('Late error'))
       await flush()
       assert.deepEqual(failed.events, [
-        'chat-humor-started',
+        'chat-demo-started',
         'chat-overview-open',
       ])
     })
 
-    test('opening the review mode is local and missing context is not a success', async () => {
+    test('help offers exactly tip, step-by-step and explanation; missing context is not a success', async () => {
       const chat = createChat(() => {
-        throw new Error('Review should not call the API')
+        throw new Error('The overview should not call the API')
       })
-      chat.start('pruefen')
+      const modes = []
+      const collect = node => {
+        if (!React.isValidElement(node)) return
+        if (node.props.mode && node.props.onClick) modes.push(node.props.mode)
+        React.Children.toArray(node.props.children).forEach(collect)
+      }
+      collect(chat.render())
+      assert.deepEqual(modes, ['tipp', 'schritt', 'erklaeren'])
       assert.equal(chat.requests.length, 0)
-      assert.equal(chat.state.chatMessages.length, 1)
       const missing = createChat(() => {
         throw new Error('Missing context should not call the API')
       }, '')
-      missing.start('humor')
+      missing.start('tipp')
       assert.deepEqual(missing.events, [
-        'chat-humor-started',
-        'chat-humor-failed',
+        'chat-demo-started',
+        'chat-demo-failed',
       ])
     })
   },

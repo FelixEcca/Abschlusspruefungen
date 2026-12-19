@@ -181,6 +181,7 @@ export const exercise20024: Exercise<DATA> = {
   title: 'Tangentensteigung mit einem Steigungsdreieck messen',
   useCalculator: false,
   duration: 4,
+  test: { answer: 'value', input: 'scribble' },
   generator: rng => ({
     x0: rng.randomIntBetween(-1, 1),
     y0: rng.randomIntBetween(-1, 1),

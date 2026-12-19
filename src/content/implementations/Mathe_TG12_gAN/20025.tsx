@@ -178,6 +178,7 @@ export const exercise20025: Exercise<DATA> = {
   title: 'Ableitungsgraph aus einem Graphen skizzieren',
   useCalculator: false,
   duration: 7,
+  test: { answer: 'value', input: 'scribble' },
   generator: rng => ({
     form: rng.randomItemFromArray<DATA['form']>([
       'parabel',

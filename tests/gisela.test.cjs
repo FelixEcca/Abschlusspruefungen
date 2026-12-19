@@ -567,9 +567,10 @@ describe('Avatar and exercise integration', { concurrency: false }, () => {
     assert.match(decorative, /alt="" aria-hidden="true"/)
   })
 
-  test('the Chat tool uses Gisela instead of a robot and keeps toggle and tutorial events', () => {
-    const state = { chatOverlay: null, needReset2: false }
+  test('the Help tool uses Gisela, keeps toggle events, and Antwort prüfen leads', () => {
+    const state = { chatOverlay: null, needReset2: false, id: 11, pages: [] }
     const events = []
+    let practiceStarts = 0
     const heights = []
     const viewport = { innerHeight: 568 }
     const { ExerciseViewFooter } = load(
@@ -597,6 +598,18 @@ describe('Avatar and exercise integration', { concurrency: false }, () => {
         './ExerciseChrome': chrome,
         './ChatOverlay': { ChatOverlay: () => null },
         './ScribbleOverlay': { ScribbleOverlay: () => null },
+        './ExerciseTestPanel': { ExerciseTestPanel: () => null },
+        '@/content/exercises': { exercisesData: { 11: {} } },
+        '@/helper/test-review': {
+          checkButtonLabel: formats =>
+            formats.length ? 'Rechnung prüfen' : 'Antwort prüfen',
+        },
+        './state/test-actions': {
+          getTestAvailability: () => ({ available: true }),
+          startPractice: () => {
+            practiceStarts++
+          },
+        },
         '@/components/onboarding/TutorialProvider': {
           useTutorial: () => ({ notifyTutorial: event => events.push(event) }),
         },
@@ -604,6 +617,18 @@ describe('Avatar and exercise integration', { concurrency: false }, () => {
       },
       viewport,
     )
+    function findTarget(node, target) {
+      if (!React.isValidElement(node)) return null
+      if (node.props['data-tutorial'] === target) return node
+      return React.Children.toArray(node.props.children)
+        .map(child => findTarget(child, target))
+        .find(Boolean)
+    }
+    const check = findTarget(ExerciseViewFooter(), 'tool-check')
+    assert.match(renderToStaticMarkup(check), />Antwort prüfen</)
+    check.props.onClick()
+    assert.equal(practiceStarts, 1)
+    assert.deepEqual(events.splice(0), ['check-open'])
     function findTool(node) {
       if (!React.isValidElement(node)) return null
       if (node.props['data-tutorial'] === 'tool-chat') return node
@@ -613,7 +638,7 @@ describe('Avatar and exercise integration', { concurrency: false }, () => {
     }
     const button = findTool(ExerciseViewFooter())
     const html = renderToStaticMarkup(button)
-    assert.match(html, />Chat</)
+    assert.match(html, />Hilfe</)
     assert.ok(html.includes('gisela-head-v1.webp'))
     assert.ok(!html.includes('KI-Chat'))
     assert.equal(button.props['aria-pressed'], false)

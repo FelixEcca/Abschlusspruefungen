@@ -36,6 +36,7 @@ export const exercise20028: Exercise<DATA> = {
   title: 'Tangente und Normale an einer Stelle bestimmen',
   useCalculator: false,
   duration: 8,
+  test: { answer: 'work', input: 'camera' },
   generator(rng) {
     const form = rng.randomItemFromArray<DATA['form']>([
       'parabel',
@@ -69,8 +70,8 @@ export const exercise20028: Exercise<DATA> = {
     {
       task: () => (
         <p>
-          Bestimmen Sie die Gleichung der Tangente an den Graphen von{' '}
-          <InlineMath math="f" /> an dieser Stelle.
+          Bestimmen Sie die Gleichung der Tangente <InlineMath math="g_t" /> an
+          den Graphen von <InlineMath math="f" /> an dieser Stelle.
         </p>
       ),
       solution({ data }) {
@@ -82,21 +83,22 @@ export const exercise20028: Exercise<DATA> = {
         return (
           <>
             <p>
-              Der Berührpunkt und die Steigung ergeben sich aus dem
-              Funktionswert und der Ableitung an der gegebenen Stelle.
+              Sie brauchen den Funktionswert und die Ableitung an der Stelle:
             </p>
             <BlockMath
-              math={String.raw`P(${data.x0}\mid ${y0}),\qquad f'(x)=${df}`}
+              math={String.raw`\begin{aligned}
+                f(${data.x0})&=${y0}\\
+                f'(x)&=${df}\\
+                f'(${data.x0})&=${slope}
+              \end{aligned}`}
             />
+            <p>Setzen Sie beides in die Tangentenformel ein:</p>
             <BlockMath
-              math={String.raw`m_{\mathrm T}=f'(${data.x0})=${slope}`}
-            />
-            <p>
-              Setzen Sie Steigung und Berührpunkt in die Punkt-Steigungs-Form
-              ein.
-            </p>
-            <BlockMath
-              math={String.raw`y=m_{\mathrm T}(x-x_0)+y_0=\boxed{${tangent}}`}
+              math={String.raw`\begin{aligned}
+                g_t(x)&=f'(x_0)\cdot(x-x_0)+f(x_0)\\
+                g_t(x)&=${slope}\cdot ${shift}${signed(y0)}\\
+                g_t(x)&=\boxed{${tangent}}
+              \end{aligned}`}
             />
           </>
         )
@@ -104,7 +106,10 @@ export const exercise20028: Exercise<DATA> = {
     },
     {
       task: () => (
-        <p>Bestimmen Sie die Gleichung der Normalen an derselben Stelle.</p>
+        <p>
+          Bestimmen Sie die Gleichung der Normalen <InlineMath math="g_n" /> an
+          derselben Stelle.
+        </p>
       ),
       solution({ data }) {
         const { slope, shift, y0 } = terms(data)
@@ -128,18 +133,17 @@ export const exercise20028: Exercise<DATA> = {
         return (
           <>
             <p>
-              Die Normale steht senkrecht zur Tangente. Ihre Steigung ist der
-              negative Kehrwert der Tangentensteigung.
+              Die Normale steht senkrecht zur Tangente. Mit{' '}
+              <InlineMath math={`f(${data.x0})=${y0}`} /> und{' '}
+              <InlineMath math={`f'(${data.x0})=${slope}`} /> aus a) setzen Sie
+              in die Normalenformel ein:
             </p>
             <BlockMath
-              math={String.raw`m_{\mathrm N}=-\frac{1}{m_{\mathrm T}}=${normal}`}
-            />
-            <p>
-              Sie verläuft durch denselben Punkt{' '}
-              <InlineMath math={`P(${data.x0}\\mid ${y0})`} />.
-            </p>
-            <BlockMath
-              math={String.raw`y=m_{\mathrm N}(x-x_0)+y_0=\boxed{${normalTerm}${shift}${signed(y0)}}`}
+              math={String.raw`\begin{aligned}
+                g_n(x)&=-\frac{1}{f'(x_0)}\cdot(x-x_0)+f(x_0)\\
+                g_n(x)&=-\frac{1}{${slope < 0 ? `(${slope})` : slope}}\cdot ${shift}${signed(y0)}\\
+                g_n(x)&=\boxed{${normalTerm}${shift}${signed(y0)}}
+              \end{aligned}`}
             />
           </>
         )

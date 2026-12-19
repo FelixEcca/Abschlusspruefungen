@@ -113,6 +113,7 @@ export const exercise20012: Exercise<DATA> = {
   title: 'Steigung am Graphen erkennen',
   useCalculator: false,
   duration: 2,
+  test: { answer: 'value', input: 'scribble' },
   originalData: { kind: 0, sign: 1, h: 0, k: 0, side: -1 },
   generator: rng => ({
     kind: rng.randomIntBetween(0, 3),

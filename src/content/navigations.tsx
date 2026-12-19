@@ -2072,6 +2072,10 @@ export const navigationData: { [key: number]: Navigation } = {
             name: 'Geraden und Konstanten ableiten',
             skillExercises: [{ id: 20019 }],
           },
+          {
+            name: 'Exponentialfunktionen ableiten',
+            skillExercises: [{ id: 20030 }],
+          },
           { name: 'Produkte ableiten', skillExercises: [{ id: 20020 }] },
           {
             name: 'Innere, äußere und verkettete Funktionen',
@@ -2082,8 +2086,16 @@ export const navigationData: { [key: number]: Navigation } = {
             skillExercises: [{ id: 20022 }],
           },
           {
+            name: 'Steigung an einer Stelle berechnen',
+            skillExercises: [{ id: 20029 }],
+          },
+          {
             name: 'Bestand und momentane Änderungsrate unterscheiden',
             skillExercises: [{ id: 20026 }],
+          },
+          {
+            name: 'Ableitung im Sachzusammenhang anwenden',
+            skillExercises: [{ id: 20031 }],
           },
           {
             name: 'Aus dem Ableitungsgraphen auf die Funktion schließen',

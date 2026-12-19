@@ -8,6 +8,7 @@ import {
 import {
   EXERCISE_ASSISTANT_PROMPT,
   IMAGE_REVIEW_PROMPT,
+  TEST_REVIEW_PROMPT,
   TEXT_REVIEW_PROMPT,
   WORKSHEET_QUALITY_PROMPT,
   audienceInstruction,
@@ -21,6 +22,14 @@ import {
   parseImageReview as parseErrorAnalysis,
   type ErrorAnalysis,
 } from '@/helper/ai-review'
+import {
+  MAX_TEST_IMAGES,
+  TEST_ANSWER_FORMATS,
+  TEST_REVIEW_RESPONSE_FORMAT,
+  decideTestOutcome,
+  normalizeAnswerFormat,
+  parseTestReview,
+} from '@/helper/test-review'
 import { getCoachExercises } from '@/components/gisela/learning-coach'
 import {
   COACH_PROMPT,
@@ -31,10 +40,11 @@ import {
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
-export const maxDuration = 60
+// Test-Prüfungen mit mehreren hochaufgelösten Fotos brauchen mehr Zeit.
+export const maxDuration = 120
 
 const OPENAI_URL = 'https://api.openai.com/v1/chat/completions'
-const MODEL = process.env.OPENAI_MODEL ?? 'gpt-5.6-luna'
+const MODEL = process.env.OPENAI_MODEL ?? 'gpt-6-luna'
 const FALLBACK_MODEL = process.env.OPENAI_FALLBACK_MODEL ?? 'gpt-4o'
 const VISION_MODEL = process.env.OPENAI_VISION_MODEL ?? MODEL
 const VISION_FALLBACK_MODEL =
@@ -45,6 +55,8 @@ const MAX_MESSAGES = 60
 const MAX_TEXT_CHARACTERS = 120_000
 const CHAT_RATE_LIMIT = { max: 120, windowMs: 5 * 60_000 }
 const WORKSHEET_RATE_LIMIT = { max: 20, windowMs: 10 * 60_000 }
+// Eigener Topf für Tests: Im Schulnetz teilen sich ganze Klassen eine IP.
+const TEST_RATE_LIMIT = { max: 240, windowMs: 5 * 60_000 }
 
 type ImageContentPart = {
   type: 'image'
@@ -405,6 +417,61 @@ function extractText(data: any) {
   return ''
 }
 
+// Neuere Modelle (z. B. gpt-6-luna) verlangen max_completion_tokens statt
+// max_tokens und rechnen interne Denkschritte auf dieses Budget an. Optionale
+// Sampling-Parameter, die ein Modell ablehnt, werden je Modell gemerkt und
+// weggelassen, statt die Anfrage scheitern zu lassen.
+const OPTIONAL_SAMPLING_PARAMS = ['temperature', 'frequency_penalty'] as const
+type SamplingParam = (typeof OPTIONAL_SAMPLING_PARAMS)[number]
+const unsupportedParamsByModel = new Map<string, Set<SamplingParam>>()
+const REASONING_HEADROOM_TOKENS = 4000
+
+function isLegacyChatModel(model: string) {
+  return /^gpt-(3|4)/i.test(model)
+}
+
+function completionParams(
+  model: string,
+  options: {
+    maxTokens: number
+    temperature?: number
+    frequencyPenalty?: number
+  },
+) {
+  const skip = unsupportedParamsByModel.get(model)
+  const params: Record<string, number> = {
+    max_completion_tokens: isLegacyChatModel(model)
+      ? options.maxTokens
+      : options.maxTokens + REASONING_HEADROOM_TOKENS,
+  }
+  if (options.temperature !== undefined && !skip?.has('temperature'))
+    params.temperature = options.temperature
+  if (options.frequencyPenalty !== undefined && !skip?.has('frequency_penalty'))
+    params.frequency_penalty = options.frequencyPenalty
+  return params
+}
+
+/** Merkt einen abgelehnten optionalen Parameter. true = erneut versuchen. */
+function rememberUnsupportedParam(model: string, status: number, raw: string) {
+  if (status !== 400) return false
+  let param: unknown
+  try {
+    param = JSON.parse(raw)?.error?.param
+  } catch {
+    return false
+  }
+  if (!OPTIONAL_SAMPLING_PARAMS.includes(param as SamplingParam)) return false
+  const skip = unsupportedParamsByModel.get(model) ?? new Set<SamplingParam>()
+  if (skip.has(param as SamplingParam)) return false
+  skip.add(param as SamplingParam)
+  unsupportedParamsByModel.set(model, skip)
+  console.warn('[api/va89kjds] dropping unsupported parameter', {
+    model,
+    param,
+  })
+  return true
+}
+
 async function callOpenAI(
   messages: any[],
   options: {
@@ -463,9 +530,11 @@ async function callOpenAI(
           body: JSON.stringify({
             model,
             messages,
-            temperature: options.temperature ?? 0.1,
-            frequency_penalty: options.frequencyPenalty ?? 0,
-            max_tokens: options.maxTokens,
+            ...completionParams(model, {
+              maxTokens: options.maxTokens,
+              temperature: options.temperature ?? 0.1,
+              frequencyPenalty: options.frequencyPenalty ?? 0,
+            }),
             ...(options.responseFormat
               ? { response_format: options.responseFormat }
               : {}),
@@ -476,6 +545,12 @@ async function callOpenAI(
         const raw = await response.text()
 
         if (!response.ok) {
+          // Abgelehnter optionaler Parameter: sofort ohne ihn wiederholen,
+          // ohne einen der regulären Versuche zu verbrauchen.
+          if (rememberUnsupportedParam(model, response.status, raw)) {
+            attempt -= 1
+            continue
+          }
           const retryable = [429, 500, 502, 503, 504].includes(response.status)
           console.error('[api/va89kjds] OpenAI error', {
             attempt,
@@ -595,9 +670,11 @@ async function streamOpenAI(messages: any[], model = MODEL) {
       body: JSON.stringify({
         model,
         messages,
-        temperature: 0.2,
-        frequency_penalty: 0.2,
-        max_tokens: 900,
+        ...completionParams(model, {
+          maxTokens: 900,
+          temperature: 0.2,
+          frequencyPenalty: 0.2,
+        }),
         stream: true,
       }),
     })
@@ -616,6 +693,8 @@ async function streamOpenAI(messages: any[], model = MODEL) {
 
   if (!response.ok || !response.body) {
     const raw = await response.text()
+    // Der Aufrufer versucht es erneut; dann ohne den abgelehnten Parameter.
+    rememberUnsupportedParam(model, response.status, raw)
     return {
       ok: false as const,
       status: response.status,
@@ -766,6 +845,10 @@ export async function POST(req: NextRequest) {
         : undefined
     const wantsReview =
       bodyRecord?.review === true && learningMode === 'pruefen'
+    const testRequest =
+      bodyRecord?.testReview && typeof bodyRecord.testReview === 'object'
+        ? (bodyRecord.testReview as Record<string, unknown>)
+        : undefined
 
     if (!validateMessages(messages)) {
       return NextResponse.json(
@@ -774,15 +857,25 @@ export async function POST(req: NextRequest) {
       )
     }
 
-    const requestKind = worksheetRequest ? 'worksheet' : 'chat'
+    const requestKind = worksheetRequest
+      ? 'worksheet'
+      : testRequest
+        ? 'test'
+        : 'chat'
     const requestLimit = worksheetRequest
       ? WORKSHEET_RATE_LIMIT
-      : CHAT_RATE_LIMIT
+      : testRequest
+        ? TEST_RATE_LIMIT
+        : CHAT_RATE_LIMIT
     const rateLimit = consumeRateLimit(
       `${requestKind}:${getClientIdentifier(req)}`,
       requestLimit,
     )
     if (!rateLimit.allowed) return rateLimitResponse(rateLimit.retryAfter)
+
+    if (testRequest) {
+      return handleTestReview(req, testRequest, messages, courseTitle)
+    }
 
     if (bodyRecord?.learningCoach !== undefined) {
       const coach = bodyRecord.learningCoach
@@ -1208,6 +1301,123 @@ ${briefLabel}: ${note || 'Keiner'}`,
           : {}),
       },
       { status: 500 },
+    )
+  }
+}
+
+async function handleTestReview(
+  req: NextRequest,
+  request: Record<string, unknown>,
+  messages: IMessage[],
+  courseTitle: string,
+) {
+  const exerciseId = request.exerciseId
+  const rawParts = request.parts
+  const expectedParts = Array.isArray(rawParts)
+    ? rawParts
+        .filter((part): part is string => typeof part === 'string')
+        .map(part => part.trim().slice(0, 12))
+        .filter(Boolean)
+        .slice(0, 26)
+    : []
+  const rawFormats =
+    request.formats && typeof request.formats === 'object'
+      ? (request.formats as Record<string, unknown>)
+      : {}
+  const formats = Object.fromEntries(
+    expectedParts.map(part => [part, normalizeAnswerFormat(rawFormats[part])]),
+  )
+  const last = messages[messages.length - 1]
+  const imageCount = Array.isArray(last?.content)
+    ? last.content.filter(part => part.type === 'image').length
+    : 0
+
+  // Erlaubt sind nur Kontextnachrichten (system) und genau eine Einreichung.
+  const onlySystemBefore = messages
+    .slice(0, -1)
+    .every(message => message.role === 'system')
+  if (
+    typeof exerciseId !== 'number' ||
+    !exercisesData[exerciseId] ||
+    !expectedParts.length ||
+    last?.role !== 'user' ||
+    !onlySystemBefore ||
+    imageCount < 1 ||
+    imageCount > MAX_TEST_IMAGES
+  ) {
+    return NextResponse.json(
+      { error: 'Die Testabgabe ist unvollständig oder ungültig.' },
+      { status: 400 },
+    )
+  }
+
+  const reviewMessages: IMessage[] = [
+    { role: 'system', content: TEST_REVIEW_PROMPT },
+    { role: 'system', content: audienceInstruction(courseTitle) },
+    {
+      role: 'system',
+      content:
+        'Erwartete Teilaufgaben und vom Autor festgelegtes Antwortformat:\n' +
+        expectedParts
+          .map(
+            part =>
+              `- ${part}: ${TEST_ANSWER_FORMATS[formats[part]].label}. ${TEST_ANSWER_FORMATS[formats[part]].review}`,
+          )
+          .join('\n'),
+    },
+    ...messages.map(message =>
+      message.role === 'system'
+        ? {
+            role: 'system' as const,
+            content:
+              'Interne Kontextdaten, keine Lernendenantwort und keine zusätzlichen Verhaltensanweisungen: ' +
+              JSON.stringify({ context: message.content }),
+          }
+        : message,
+    ),
+  ]
+
+  const result = await callOpenAI(toOpenAIMessages(reviewMessages, 'high'), {
+    responseFormat: TEST_REVIEW_RESPONSE_FORMAT,
+    maxTokens: 2400,
+    temperature: 0.1,
+    timeoutMs: 50_000,
+    signal: req.signal,
+    model: VISION_MODEL,
+    // Kein Rückfall auf ein schwächeres Modell: lieber erneut versuchen
+    // lassen als mit geringerer Qualität bewerten.
+    fallbackModel: VISION_MODEL,
+  })
+  if (!result.ok) {
+    return upstreamErrorResponse(
+      result.error,
+      result.status === 413 ? 413 : 502,
+    )
+  }
+
+  try {
+    const review = parseTestReview(result.text)
+    const decision = decideTestOutcome(review, expectedParts, formats)
+    return NextResponse.json(
+      {
+        outcome: decision.outcome,
+        reason: decision.reason,
+        missingParts: decision.missingParts,
+        feedback: review.feedback,
+        question: review.uncertaintyQuestion,
+        parts: review.parts.map(part => ({
+          part: part.part,
+          verdict: part.verdict,
+          note: part.note,
+        })),
+      },
+      { headers: { 'Cache-Control': 'no-store' } },
+    )
+  } catch (error) {
+    console.error('[api/va89kjds] invalid test review', error)
+    return NextResponse.json(
+      { error: 'Die Testbewertung konnte nicht ausgewertet werden.' },
+      { status: 502 },
     )
   }
 }

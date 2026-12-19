@@ -150,6 +150,7 @@ export const exercise20023: Exercise<DATA> = {
   title: 'Steigen, Fallen und besondere Punkte am Graphen ablesen',
   useCalculator: false,
   duration: 7,
+  test: { answer: 'value', input: 'scribble' },
   generator: rng => ({
     form: rng.randomItemFromArray<DATA['form']>([
       'sinus',

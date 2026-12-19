@@ -203,7 +203,7 @@ export function Profile() {
               </IonItem>
               <IonItem>
                 <IonLabel>
-                  Später wiederholen (gelb): <b>{flagged}</b>
+                  Noch üben (gelb): <b>{flagged}</b>
                 </IonLabel>
               </IonItem>
               <IonItem>

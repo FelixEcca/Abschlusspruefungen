@@ -23,7 +23,7 @@ export function ExerciseHeading({
   // Nur der Pfeil navigiert zurück; der Titel ist reiner Text. So liegen
   // Zurück und weitere Aktionen (z. B. QR-Code) nicht in derselben Tippfläche.
   const arrowClass =
-    'flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-black/5'
+    'flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-black/5'
   return (
     <div className={boxClass}>
       <div className="-mx-2 flex items-center gap-2">
@@ -68,7 +68,7 @@ export function ExerciseVariantControls({
   children?: ReactNode
 }) {
   return (
-    <div className="mt-2 text-left">
+    <div className="mx-3 mt-1.5 flex gap-2 text-sm">
       {onOriginal && (
         <button
           type="button"
@@ -79,9 +79,9 @@ export function ExerciseVariantControls({
         >
           <FaIcon
             icon={faMedal}
-            className="transition-transform duration-150 group-active:scale-125 motion-reduce:transform-none"
-          />{' '}
-          Original
+            className="shrink-0 transition-transform duration-150 group-active:scale-125 motion-reduce:transform-none"
+          />
+          <span className="truncate">Original</span>
         </button>
       )}
       <button
@@ -92,9 +92,9 @@ export function ExerciseVariantControls({
       >
         <FaIcon
           icon={faWandMagicSparkles}
-          className="transition-transform duration-150 group-active:rotate-12 group-active:scale-110 motion-reduce:transform-none"
-        />{' '}
-        Nochmal
+          className="shrink-0 transition-transform duration-150 group-active:rotate-12 group-active:scale-110 motion-reduce:transform-none"
+        />
+        <span className="truncate">Nochmal</span>
       </button>
       {children}
     </div>
@@ -109,10 +109,19 @@ export function exerciseToolClass(active: boolean) {
   }`
 }
 
+// Hilfe und Lösung neben dem Prüfen-Knopf in der Fußleiste.
+export function footerSideClass(active: boolean) {
+  return `flex min-w-0 flex-1 items-center justify-center gap-1.5 rounded-xl px-2 py-2 text-sm font-medium transition ${
+    active
+      ? 'bg-blue-50 text-blue-800 ring-1 ring-inset ring-blue-200'
+      : 'bg-slate-100 text-slate-600 hover:bg-slate-200 hover:text-slate-900'
+  }`
+}
+
 export function ExerciseFooterFrame({ children }: { children: ReactNode }) {
   return (
-    <div className="relative bg-white pt-1">
-      <div className="rounded-footer-shadow absolute -top-5 left-0 right-0 h-5 rounded-tl-full rounded-tr-full bg-white" />
+    <div className="relative bg-white">
+      <div className="rounded-footer-shadow absolute -top-3 left-0 right-0 h-3 rounded-tl-full rounded-tr-full bg-white" />
       {children}
     </div>
   )
@@ -140,20 +149,25 @@ export function ExerciseToolBar({
 export function ExerciseSolutionToggle({
   open,
   onClick,
+  className,
+  labelClassName = 'truncate',
 }: {
   open: boolean
   onClick: () => void
+  className?: string
+  labelClassName?: string
 }) {
   return (
     <button
       type="button"
-      className={exerciseToolClass(open)}
+      className={className ?? exerciseToolClass(open)}
       aria-pressed={open}
+      aria-label="Lösung"
       data-tutorial="tool-solution"
       onClick={onClick}
     >
       <FaIcon icon={faQuestionCircle} className="shrink-0" />
-      <span className="truncate">Lösung</span>
+      <span className={labelClassName}>Lösung</span>
     </button>
   )
 }

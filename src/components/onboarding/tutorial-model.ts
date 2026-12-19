@@ -18,9 +18,11 @@ export type TutorialEvent =
   | 'chat-close'
   | 'chat-conversation-ready'
   | 'chat-overview-open'
-  | 'chat-humor-started'
-  | 'chat-humor-ready'
-  | 'chat-humor-failed'
+  | 'check-open'
+  | 'check-close'
+  | 'chat-demo-started'
+  | 'chat-demo-ready'
+  | 'chat-demo-failed'
   | `topic-open:${number}`
   | `year-open:${number}`
 
@@ -136,7 +138,7 @@ export function buildTutorialPlan(
     2,
     'Deine Themen im Überblick',
     entries.length
-      ? 'Hier findest du die Übungsaufgaben deines Fachs. Die Themen lassen sich aufklappen; an den Farben erkennst du später deine Markierungen.'
+      ? 'Hier findest du die Übungsaufgaben deines Fachs. Die Themen lassen sich aufklappen; an den Farben erkennst du später, welche Aufgaben du schon im Test geschafft hast.'
       : 'Hier erscheinen die Übungsaufgaben deines Fachs. Für diese Auswahl sind noch keine Trainingsaufgaben verfügbar. Sobald welche hinzukommen, kannst du sie hier öffnen.',
     'training-overview',
     '/app/training',
@@ -269,124 +271,96 @@ export function buildTutorialPlan(
     add(
       'mark-open',
       6,
-      'Deinen Lernstand festhalten',
-      'Manche Aufgaben sitzen schon, andere möchtest du noch einmal ansehen. Öffne „Markieren“, um die Möglichkeiten zu entdecken.',
+      'Kann ich das schon?',
+      'Mit „Test“ prüfst du dich selbst: Du rechnest neue Varianten auf Papier und Gisela prüft dein Foto. Öffne „Test“, um zu sehen, wie es funktioniert.',
       'exercise-mark',
       taskRoute,
       'mark-open',
-      'Öffne „Markieren“.',
+      'Öffne „Test“.',
     )
     add(
       'mark-menu',
       6,
-      'Deine Markierungen',
-      '„Gelöst“ ist für Aufgaben, die du geschafft hast. „Später wiederholen“ und „Merken, wieder versuchen“ helfen dir, gezielt weiterzuüben. Du musst für den Rundgang noch nichts markieren.',
+      'So funktioniert der Test',
+      'Bestehst du alle Varianten, wird die Aufgabe grün. Bei einem Fehler wird sie gelb und du übst gezielt weiter. Für den Rundgang musst du den Test noch nicht starten.',
       'mark-menu',
       taskRoute,
     )
     add(
-      'scribble-open',
+      'check-open',
       7,
-      'Platz für deinen Rechenweg',
-      'Öffne „Scribble“. Dort kannst du direkt schreiben, zeichnen oder eine kleine Skizze machen.',
-      'tool-scribble',
+      'Deine Lösung abgeben',
+      'Hast du gerechnet? Mit dem blauen Knopf gibst du deine Lösung ab und ich sage dir, ob sie stimmt. Er heißt je nach Aufgabe zum Beispiel „Rechnung prüfen“ oder „Ergebnis prüfen“. Tippe jetzt darauf.',
+      'tool-check',
       taskRoute,
-      'scribble-open',
-      'Öffne „Scribble“.',
+      'check-open',
+      'Tippe auf den blauen Knopf.',
     )
     add(
-      'scribble-view',
+      'check-view',
       7,
-      'Schreiben und ausprobieren',
-      'Hier kannst du mit Finger, Stift oder Maus zeichnen. „Undo“ nimmt den letzten Schritt zurück. „Senden“ lässt deinen Rechenweg von der KI prüfen; für den Rundgang brauchst du nichts zu senden.',
-      'scribble-content',
+      'So gibst du ab',
+      'Eine Rechnung fotografierst du vom Papier, ein kurzes Ergebnis schreibst du direkt auf den Bildschirm. Normalerweise öffnet sich das passende Werkzeug sofort. Für den Rundgang brauchst du nichts abzugeben.',
+      'check-panel',
       taskRoute,
     )
     add(
-      'scribble-close',
+      'check-close',
       7,
-      'Deine Skizze bleibt erhalten',
-      'Schließe die Zeichenfläche mit einem weiteren Klick auf „Scribble“. Deine Skizze bleibt während dieser Sitzung bei der Aufgabe erhalten.',
-      'tool-scribble',
+      'Jederzeit zurück',
+      'Mit „Schließen“ kommst du zurück zur Aufgabe. Probiere es jetzt aus.',
+      'check-close',
       taskRoute,
-      'scribble-close',
-      'Schließe „Scribble“.',
+      'check-close',
+      'Tippe auf „Schließen“.',
     )
     add(
       'chat-open',
       8,
       'Hilfe, wenn du sie brauchst',
-      'Im Chat kannst du mich nach einem Tipp fragen, dir einen Schritt erklären lassen oder deinen Lösungsweg prüfen. Öffne jetzt den Chat.',
+      'Kommst du nicht weiter? Unter „Hilfe“ unterstütze ich dich. Öffne jetzt die Hilfe.',
       'tool-chat',
       taskRoute,
       'chat-open',
-      'Öffne „Chat“.',
-    )
-    add(
-      'chat-view',
-      8,
-      'Eine passende Hilfe wählen',
-      'Der Chat kennt die aktuelle Aufgabe. Er kann dir Tipps geben, einen Lösungsweg erklären oder deine Rechnung prüfen. Die KI kann sich auch irren: Vergleiche wichtige Ergebnisse mit der Lösung.',
-      'chat-content',
-      taskRoute,
-    )
-    add(
-      'chat-review',
-      8,
-      'Deinen Lösungsweg prüfen lassen',
-      'Öffne „Lösungsweg prüfen“. Hier könntest du deine Rechnung schreiben oder ein Bild senden. Für den Rundgang brauchst du noch nichts einzureichen.',
-      'chat-mode-pruefen',
-      taskRoute,
-      'chat-conversation-ready',
-      'Öffne „Lösungsweg prüfen“.',
-    )
-    add(
-      'chat-back',
-      8,
-      'Eine andere Hilfe ausprobieren',
-      'Mit dem Zurück-Pfeil im Chat wechselst du zur Modusauswahl. Dabei wird der aktuelle Chat zurückgesetzt. Probiere den Pfeil jetzt aus.',
-      'chat-back',
-      taskRoute,
-      'chat-overview-open',
-      'Tippe auf den Zurück-Pfeil im Chat.',
+      'Öffne „Hilfe“.',
     )
     add(
       'chat-options',
       8,
-      'Du wählst die passende Unterstützung',
-      'Du kannst Aufgaben leichter oder schwerer machen, Schritt für Schritt lernen, einen Tipp bekommen oder deinen Lösungsweg prüfen. „Lustige Aufgaben“ gibt dir eine neue Übung mit einer überraschenden Geschichte.',
+      'Die passende Unterstützung',
+      'Du kannst einen Tipp bekommen, die Aufgabe Schritt für Schritt mit mir durchgehen oder dir die Lösung erklären lassen. Eigene Fragen gehen auch. Die KI kann sich irren: Vergleiche wichtige Ergebnisse mit der Lösung.',
       'chat-modes',
       taskRoute,
     )
     add(
-      'chat-humor',
+      'chat-tip',
       8,
-      'Eine Aufgabe zum Schmunzeln',
-      'Wähle „Lustige Aufgaben“. Der Chat erstellt dann eine neue Aufgabe zum gleichen Thema. Die Lösung bleibt zunächst deine eigene Herausforderung.',
-      'chat-mode-humor',
+      'Hol dir einen Tipp',
+      'Wähle „Tipp“. Ich gebe dir einen Denkanstoß zur Aufgabe, ohne die Lösung zu verraten.',
+      'chat-mode-tipp',
       taskRoute,
-      'chat-humor-started',
-      'Öffne „Lustige Aufgaben“.',
+      'chat-demo-started',
+      'Wähle „Tipp“.',
     )
     add(
       'chat-retry',
       8,
       'Das hat noch nicht geklappt',
-      'Die neue Aufgabe konnte nicht geladen werden. Versuche es mit dem Neustart-Pfeil im Chat noch einmal. Du kannst den Rundgang auch überspringen.',
+      'Der Tipp konnte nicht geladen werden. Versuche es mit dem Neustart-Pfeil im Chat noch einmal. Du kannst den Rundgang auch überspringen.',
       'chat-restart',
       taskRoute,
-      'chat-humor-started',
+      'chat-demo-started',
       'Tippe auf „Modus neu starten“.',
     )
     add(
       'chat-wait',
       8,
-      'Deine neue Aufgabe entsteht',
-      'Der Chat formuliert gerade deine Übung. Sobald die vollständige Antwort da ist, schließen wir unseren Rundgang ab.',
+      'Dein Tipp entsteht',
+      'Ich formuliere gerade deinen Tipp. Sobald er da ist, schließen wir unseren Rundgang ab.',
       'chat-content',
       taskRoute,
-      'chat-humor-ready',
-      'Warte auf die fertige Aufgabe.',
+      'chat-demo-ready',
+      'Warte auf den fertigen Tipp.',
     )
   }
   add(
@@ -394,7 +368,7 @@ export function buildTutorialPlan(
     selected ? 8 : 2,
     'Unser Rundgang ist geschafft!',
     selected
-      ? 'Deine neue Aufgabe ist da! Du kennst jetzt die wichtigsten Werkzeuge. Gehe zur Startseite und übe in deinem Tempo weiter. Im Profil kannst du unseren Rundgang jederzeit neu starten.'
+      ? 'Dein Tipp ist da! Du kennst jetzt die wichtigsten Werkzeuge. Gehe zur Startseite und übe in deinem Tempo weiter. Im Profil kannst du unseren Rundgang jederzeit neu starten.'
       : 'Du weißt jetzt, wo du deine Aufgaben findest. Im Profil kannst du den Rundgang jederzeit neu starten, auch wenn später weitere Aufgaben dazukommen.',
     selected ? 'chat-messages' : 'training-overview',
     selected ? taskRoute : '/app/training',
@@ -415,12 +389,12 @@ export function advanceTutorial(
     event === 'chat-overview-open'
   )
     return { ...record, step: 'chat-options' }
-  if (record.step === 'chat-wait' && event === 'chat-humor-failed')
+  if (record.step === 'chat-wait' && event === 'chat-demo-failed')
     return { ...record, step: 'chat-retry' }
-  if (record.step === 'chat-options' && event === 'chat-humor-started')
+  if (record.step === 'chat-options' && event === 'chat-demo-started')
     return { ...record, step: 'chat-wait' }
   if (plan.steps[index].event !== event) return record
-  if (record.step === 'chat-humor') return { ...record, step: 'chat-wait' }
+  if (record.step === 'chat-tip') return { ...record, step: 'chat-wait' }
   const next = plan.steps[index + 1]
   return next
     ? { ...record, step: next.id }
@@ -461,14 +435,19 @@ export function resumeTutorial(
     'solution-view': 'solution-open',
     'solution-close': 'solution-open',
     'mark-menu': 'mark-open',
-    'scribble-view': 'scribble-open',
-    'scribble-close': 'scribble-open',
+    // Frühere Schritte (Scribble, Humor) führen auf die neuen Gegenstücke.
+    'scribble-open': 'check-open',
+    'scribble-view': 'check-open',
+    'scribble-close': 'check-open',
+    'check-view': 'check-open',
+    'check-close': 'check-open',
     'chat-view': 'chat-open',
     'chat-close': 'chat-open',
     'chat-review': 'chat-open',
     'chat-back': 'chat-open',
     'chat-options': 'chat-open',
     'chat-humor': 'chat-open',
+    'chat-tip': 'chat-open',
     'chat-retry': 'chat-open',
     'chat-wait': 'chat-open',
     'training-return': 'chat-open',

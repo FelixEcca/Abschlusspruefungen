@@ -14,6 +14,8 @@ export const exercise9598: Exercise<DATA> = {
   useCalculator: false,
   duration: 42,
   points: 42,
+  // Test: kurze Antwort genügt, direkt auf dem Bildschirm scribbeln.
+  test: { answer: 'value' },
 
   generator(rng) {
     const percent = rng.randomItemFromArray([

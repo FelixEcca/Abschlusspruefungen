@@ -168,6 +168,7 @@ export const exercise20027: Exercise<DATA> = {
   title: 'Aus dem Ableitungsgraphen auf die Funktion schließen',
   useCalculator: false,
   duration: 9,
+  test: { answer: 'work', input: 'camera' },
   generator(rng) {
     const form = rng.randomItemFromArray<DATA['form']>([
       'zwei',
