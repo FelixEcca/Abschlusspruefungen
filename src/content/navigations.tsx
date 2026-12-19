@@ -3274,4 +3274,151 @@ export const navigationData: { [key: number]: Navigation } = {
     breakPoints: [0, 0],
     path: [],
   },
+  31: {
+    longTitle: 'TG11 - GMT',
+    shortTitle: 'TG11 - GMT',
+    topics: [
+      {
+        title: 'test',
+        headerColor: 'medium',
+        twColor: 'bg-fuchsia-500',
+        skillGroups: [
+          {
+            name: 'test',
+            skillExercises: [{ id: 28000 }],
+          },
+        
+        ],
+      },
+    ],
+    mapHeight: 0,
+    breakPoints: [0, 0],
+    path: [],
+  },
+  32: {
+    longTitle: 'TG12 - GMT',
+    shortTitle: 'TG12 - GMT',
+    topics: [
+      {
+        title: 'test',
+        headerColor: 'medium',
+        twColor: 'bg-fuchsia-500',
+        skillGroups: [
+          {
+            name: 'test',
+            skillExercises: [{ id: 28000 }],
+          },
+        
+        ],
+      },
+    ],
+    mapHeight: 0,
+    breakPoints: [0, 0],
+    path: [],
+  },
+  33: {
+    longTitle: 'TG13 - GMT',
+    shortTitle: 'TG13 - GMT',
+    topics: [
+      {
+        title: 'test',
+        headerColor: 'medium',
+        twColor: 'bg-fuchsia-500',
+        skillGroups: [
+          {
+            name: 'test',
+            skillExercises: [{ id: 28000 }],
+          },
+        
+        ],
+      },
+    ],
+    mapHeight: 0,
+    breakPoints: [0, 0],
+    path: [],
+  },
+  34: {
+    longTitle: 'Mediengestaltung',
+    shortTitle: 'Mediengestaltung',
+    topics: [
+      {
+        title: 'Finanzierungsarten',
+        headerColor: 'medium',
+        twColor: 'bg-fuchsia-500',
+        skillGroups: [
+          {
+            name: 'test',
+            skillExercises: [{ id: 28000 }],
+          },
+        
+        ],
+      },
+    ],
+    mapHeight: 0,
+    breakPoints: [0, 0],
+    path: [],
+  },
+  35: {
+    longTitle: 'TG-11 Wirtschaftslehre',
+    shortTitle: 'TG-11 Wirtschaftslehre',
+    topics: [
+      {
+        title: 'test',
+        headerColor: 'medium',
+        twColor: 'bg-fuchsia-500',
+        skillGroups: [
+          {
+            name: 'test',
+            skillExercises: [{ id: 28000 }],
+          },
+        
+        ],
+      },
+    ],
+    mapHeight: 0,
+    breakPoints: [0, 0],
+    path: [],
+  },
+  36: {
+    longTitle: 'TG-12 Wirtschaftslehre',
+    shortTitle: 'TG-12 Wirtschaftslehre',
+    topics: [
+      {
+        title: 'test',
+        headerColor: 'medium',
+        twColor: 'bg-fuchsia-500',
+        skillGroups: [
+          {
+            name: 'test',
+            skillExercises: [{ id: 28000 }],
+          },
+        
+        ],
+      },
+    ],
+    mapHeight: 0,
+    breakPoints: [0, 0],
+    path: [],
+  },
+  37: {
+    longTitle: 'TG-13 Wirtschaftslehre',
+    shortTitle: 'TG-13 Wirtschaftslehre',
+    topics: [
+      {
+        title: 'test',
+        headerColor: 'medium',
+        twColor: 'bg-fuchsia-500',
+        skillGroups: [
+          {
+            name: 'test',
+            skillExercises: [{ id: 28000 }],
+          },
+        
+        ],
+      },
+    ],
+    mapHeight: 0,
+    breakPoints: [0, 0],
+    path: [],
+  },
 }

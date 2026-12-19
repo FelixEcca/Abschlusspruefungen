@@ -27,7 +27,6 @@ function getYearFromSource(src?: string): number {
   return m ? Number(m[1]) : 0
 }
 
-/** Child-Komponente — hier ist der Hook-Aufruf sicher */
 function ExerciseRow({
   idNum,
   id,

@@ -32,6 +32,8 @@ const schoolformConfig: SchoolformOption[] = [
       { label: 'Mathematik', examId: 3 },
       { label: 'Physik', examId: 4 },
       { label: 'Chemie', examId: 26 },
+      { label: 'GMT', examId: 31 },
+      { label: 'Wirtschaftslehre', examId: 34 },
     ],
   },
   {
@@ -41,6 +43,8 @@ const schoolformConfig: SchoolformOption[] = [
       { label: 'Mathematik gAN', shortLabel: 'Mathe gAN', examId: 13 },
       { label: 'Mathematik eAN', shortLabel: 'Mathe eAN', examId: 14 },
       { label: 'Chemie', examId: 27 },
+      { label: 'GMT', examId: 32 },
+      { label: 'Wirtschaftslehre', examId: 35 },
     ],
   },
   {
@@ -51,6 +55,16 @@ const schoolformConfig: SchoolformOption[] = [
       { label: 'Mathematik eAN', shortLabel: 'Mathe eAN', examId: 16 },
       { label: 'MEC-E', examId: 25 },
       { label: 'Chemie', examId: 28 },
+      { label: 'GMT', examId: 33 },
+      { label: 'Wirtschaftslehre', examId: 36 },
+    ],
+  },
+  {
+    name: 'Mediengestaltung',
+    shortName: 'MT',
+    subjects: [
+      { label: 'BFK Medientechnik', shortLabel: 'BFK-M', examId: 34 },
+    
     ],
   },
   {
